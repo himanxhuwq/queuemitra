@@ -64,12 +64,35 @@
   border-radius: var(--radius-sm);
 }
 
-/* Ticket perforation notches: half circles cut from each edge, showing the paper behind. */
-.ticket-notch {
+/* DESIGN.md section 4: never letter-space Bengali or Devanagari (it breaks the headline bar). */
+:lang(bn),
+:lang(hi) {
+  letter-spacing: normal !important;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+/* Ticket: two halves meet at the perforation, so the notches always sit exactly on the dashed line.
+   The mask would clip a box-shadow, so the lift comes from drop-shadow on a wrapper (values = --shadow-ticket). */
+.ticket-shadow {
+  filter: drop-shadow(0 12px 14px rgb(16 42 39 / 0.22)) drop-shadow(0 2px 2px rgb(16 42 39 / 0.08));
+}
+.ticket-top {
   -webkit-mask:
-    radial-gradient(circle 12px at 0 var(--notch-y, 62%), transparent 11.5px, #000 12px) left / 51% 100% no-repeat,
-    radial-gradient(circle 12px at 100% var(--notch-y, 62%), transparent 11.5px, #000 12px) right / 51% 100% no-repeat;
+    radial-gradient(circle 12px at 0 100%, transparent 11.5px, #000 12px) left / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% 100%, transparent 11.5px, #000 12px) right / 51% 100% no-repeat;
   mask:
-    radial-gradient(circle 12px at 0 var(--notch-y, 62%), transparent 11.5px, #000 12px) left / 51% 100% no-repeat,
-    radial-gradient(circle 12px at 100% var(--notch-y, 62%), transparent 11.5px, #000 12px) right / 51% 100% no-repeat;
+    radial-gradient(circle 12px at 0 100%, transparent 11.5px, #000 12px) left / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% 100%, transparent 11.5px, #000 12px) right / 51% 100% no-repeat;
+}
+.ticket-stub {
+  -webkit-mask:
+    radial-gradient(circle 12px at 0 0, transparent 11.5px, #000 12px) left / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% 0, transparent 11.5px, #000 12px) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 12px at 0 0, transparent 11.5px, #000 12px) left / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% 0, transparent 11.5px, #000 12px) right / 51% 100% no-repeat;
 }

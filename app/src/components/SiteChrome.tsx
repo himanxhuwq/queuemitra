@@ -16,7 +16,7 @@ const NAV = [
 function NavLinks({ pathname }: { pathname: string | null }) {
   const { t } = useLang();
   return (
-    <nav aria-label="Main" className="flex min-w-0 items-center gap-1 overflow-x-auto">
+    <nav aria-label="Main" className="flex min-w-0 items-center gap-1">
       {NAV.map((item) => {
         const active = pathname !== null && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href));
         return (
@@ -24,7 +24,9 @@ function NavLinks({ pathname }: { pathname: string | null }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`qm-transition whitespace-nowrap rounded-md px-2 py-2 text-sm font-medium sm:px-4 sm:text-base ${
+            className={`qm-transition min-h-tap items-center whitespace-nowrap rounded-md px-2 text-base font-medium sm:px-4 ${
+              item.href === "/staff" ? "hidden sm:inline-flex" : "inline-flex"
+            } ${
               active ? "bg-accent-soft text-accent-strong" : "text-muted hover:bg-paper hover:text-ink"
             }`}
           >

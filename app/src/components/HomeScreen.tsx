@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { HospitalResponse } from "@/lib/contracts";
-import { LANGS, LANG_NAMES, deptLabel, type Lang } from "@/lib/i18n";
+import { LANGS, LANG_NAMES, deptLabel, localizeContent, type Lang } from "@/lib/i18n";
 import { AgentPanel, useVoiceSupported, type AgentHandle } from "./AgentPanel";
 import { getJSON } from "./api";
 import { BookingWizard } from "./BookingWizard";
@@ -99,7 +99,7 @@ function Home() {
           <p className="text-base font-medium text-accent-strong">
             {hospital.status === "ready" ? hospital.data.name : " "}
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{t("homeTitle")}</h1>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink md:text-3xl">{t("homeTitle")}</h1>
           <p className="mt-4 max-w-measure text-body text-muted">{t("homeSub")}</p>
 
           <div className="mt-8">
@@ -197,13 +197,13 @@ function HospitalFacts({ data }: { data: HospitalResponse }) {
           <h2 className="text-lg font-semibold text-ink">{t("bringDocs")}</h2>
           <ul className="mt-1 list-disc space-y-1 pl-6 text-base text-muted">
             {data.documents.map((doc) => (
-              <li key={doc}>{doc}</li>
+              <li key={doc}>{localizeContent(lang, doc)}</li>
             ))}
           </ul>
         </div>
         <div>
           <h2 className="text-lg font-semibold text-ink">{t("address")}</h2>
-          <p className="mt-1 text-base text-muted">{data.address}</p>
+          <p className="mt-1 text-base text-muted">{localizeContent(lang, data.address)}</p>
         </div>
       </div>
     </section>

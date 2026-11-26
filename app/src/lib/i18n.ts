@@ -144,6 +144,10 @@ const en = {
   address: "Address",
   departments: "Doctors today",
   avgPerPatient: "about {n} min per patient",
+  stepsN: "{n} steps",
+  activityRunning: "QueueMitra is working on it...",
+  stepOk: "done",
+  stepFailed: "failed",
   dept_G: "General OPD",
   dept_E: "ENT (ear, nose, throat)",
   dept_O: "Bones (Orthopaedics)",
@@ -286,6 +290,10 @@ const hi: Record<TKey, string> = {
   address: "पता",
   departments: "आज के डॉक्टर",
   avgPerPatient: "हर मरीज़ पर लगभग {n} मिनट",
+  stepsN: "{n} कदम",
+  activityRunning: "QueueMitra काम कर रहा है...",
+  stepOk: "हो गया",
+  stepFailed: "नहीं हुआ",
   dept_G: "सामान्य ओपीडी",
   dept_E: "नाक-कान-गला (ENT)",
   dept_O: "हड्डी रोग",
@@ -426,6 +434,10 @@ const bn: Record<TKey, string> = {
   address: "ঠিকানা",
   departments: "আজকের ডাক্তার",
   avgPerPatient: "প্রতি রোগীর জন্য প্রায় {n} মিনিট",
+  stepsN: "{n} ধাপ",
+  activityRunning: "QueueMitra কাজ করছে...",
+  stepOk: "হয়েছে",
+  stepFailed: "হয়নি",
   dept_G: "সাধারণ ওপিডি",
   dept_E: "নাক-কান-গলা (ENT)",
   dept_O: "হাড়ের বিভাগ",
@@ -449,4 +461,27 @@ export function translate(lang: Lang, key: TKey, vars?: Record<string, string | 
 export function deptLabel(lang: Lang, prefix: string, fallback: string): string {
   const key = `dept_${prefix.toUpperCase()}` as TKey;
   return key in DICT.en ? translate(lang, key) : fallback;
+}
+
+// Hospital content that arrives in English from the API (documents list, address). Matched by the
+// exact English text; anything not listed here shows as it came. Names and numbers stay as they are.
+const CONTENT: Record<string, { hi: string; bn: string }> = {
+  "Any photo ID": { hi: "कोई भी फ़ोटो पहचान पत्र", bn: "যেকোনো ছবিসহ পরিচয়পত্র" },
+  "Previous prescriptions and reports, if you have them": {
+    hi: "पुराने पर्चे और रिपोर्ट, अगर हों",
+    bn: "আগের প্রেসক্রিপশন আর রিপোর্ট, যদি থাকে",
+  },
+  "Your token number (on your phone is fine)": {
+    hi: "आपका टोकन नंबर (फ़ोन पर होना काफ़ी है)",
+    bn: "আপনার টোকেন নম্বর (ফোনে থাকলেই চলবে)",
+  },
+  "1 Sample Road, Sample City (demo data)": {
+    hi: "1 सैंपल रोड, सैंपल सिटी (डेमो डेटा)",
+    bn: "1 স্যাম্পল রোড, স্যাম্পল সিটি (ডেমো ডেটা)",
+  },
+};
+
+export function localizeContent(lang: Lang, text: string): string {
+  if (lang === "en") return text;
+  return CONTENT[text.trim()]?.[lang] ?? text;
 }

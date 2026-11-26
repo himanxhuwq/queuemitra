@@ -71,22 +71,27 @@ export function TokenLive({ code }: { code: string }) {
       {token.paused && (waiting || token.status === "serving") ? <Banner tone="warn">{t("paused")}</Banner> : null}
 
       <section aria-labelledby="token-code">
-        <div className="ticket-notch animate-ticket-print rounded-ticket bg-signal p-6 text-ink shadow-ticket sm:p-8">
-          <h1 id="token-code">
-            <span className="block text-body font-semibold text-ink">{t("yourToken")}</span>
-            <span className="token-code tabular mt-2 block text-7xl text-ink md:text-8xl">{token.code}</span>
-          </h1>
-          <div aria-hidden="true" className="my-6 border-t-2 border-dashed border-ink" />
-          <p className="font-display text-xl font-bold text-ink">
-            {deptLabel(lang, prefix, token.deptName)}, {token.room}
-          </p>
-          <p className="text-body text-ink">
-            {token.doctor}. <span className="tabular">{formatTime(token.slotStart, lang)}</span>
-          </p>
+        <div className="ticket-shadow">
+          <div className="animate-ticket-print text-ink">
+            <div className="ticket-top rounded-t-ticket bg-signal px-6 pt-6 pb-6 sm:px-8 sm:pt-8">
+              <h1 id="token-code">
+                <span className="block text-body font-semibold text-ink">{t("yourToken")}</span>
+                <span className="token-code tabular mt-2 block text-7xl text-ink md:text-8xl">{token.code}</span>
+              </h1>
+            </div>
+            <div className="ticket-stub rounded-b-ticket border-t-2 border-dashed border-ink bg-signal px-6 pt-6 pb-6 sm:px-8 sm:pb-8">
+              <p className="font-display text-xl font-bold text-ink">
+                {deptLabel(lang, prefix, token.deptName)}, {token.room}
+              </p>
+              <p className="text-body text-ink">
+                {token.doctor}. <span className="tabular">{formatTime(token.slotStart, lang)}</span>
+              </p>
+            </div>
+          </div>
         </div>
 
         {waiting ? (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2" aria-live="polite">
+          <div className="mt-8 grid gap-2" aria-live="polite">
             <p key={`p${token.position}`} className="animate-number-in font-display text-2xl font-bold text-ink sm:text-3xl">
               {peopleText}
             </p>

@@ -6,7 +6,7 @@ import type { AgentAction, AgentResponse, TokenView } from "@/lib/contracts";
 import { deptLabel, SPEECH_LOCALE, type Lang } from "@/lib/i18n";
 import { postJSON } from "./api";
 import { errorKey, formatTime } from "./format";
-import { ChatIcon, CloseIcon, MicIcon, PhoneIcon, SendIcon, TicketIcon } from "./icons";
+import { ChatIcon, CheckIcon, CloseIcon, HourglassIcon, MicIcon, PhoneIcon, SendIcon, TicketIcon } from "./icons";
 import { useLang } from "./LanguageProvider";
 
 // ---------- Voice support (Chrome webkitSpeechRecognition + speechSynthesis) ----------
@@ -228,7 +228,7 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
           setUserOpen(true);
           requestAnimationFrame(() => inputRef.current?.focus());
         }}
-        className="qm-transition fixed bottom-20 right-4 z-40 inline-flex h-tap-lg items-center gap-2 rounded-md bg-accent px-6 text-xl font-semibold text-white shadow-float hover:bg-accent-strong active:translate-y-px lg:bottom-6 lg:right-6"
+        className="qm-transition fixed bottom-20 right-4 z-40 hidden h-tap-lg items-center gap-2 rounded-md bg-accent px-6 text-xl font-semibold text-white shadow-float hover:bg-accent-strong active:translate-y-px lg:bottom-6 lg:right-6 lg:inline-flex"
       >
         <ChatIcon />
         {t("openAssistant")}
@@ -335,19 +335,17 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
       <section aria-labelledby="activity-title" data-surface="dark" className="bg-board px-4 py-2 text-board-text">
         <h3 id="activity-title" className="flex items-center justify-between text-base font-semibold text-board-text">
           <span>{t("activityTitle")}</span>
-          <span className="tabular text-board-muted">{activity.length}</span>
+          <span className="tabular font-normal text-board-muted">{t("stepsN", { n: activity.length })}</span>
         </h3>
-        {activity.length === 0 ? (
+        {activity.length === 0 && !sending ? (
           <p className="py-2 text-base text-board-muted">{t("activityEmpty")}</p>
         ) : (
           <ol ref={activityRef} className="max-h-36 space-y-1 overflow-y-auto py-2 lg:max-h-44">
             {activity.map((a) => (
               <li key={a.id} className="flex gap-2 text-base">
-                <span
-                  aria-label={a.ok ? "ok" : "failed"}
-                  className={`mt-1 grid size-6 shrink-0 place-items-center rounded-sm text-base font-bold ${a.ok ? "text-signal" : "text-danger-soft"}`}
-                >
-                  {a.ok ? "✓" : "✗"}
+                <span className={`mt-1 shrink-0 ${a.ok ? "text-signal" : "text-danger-soft"}`}>
+                  {a.ok ? <CheckIcon className="size-5" /> : <CloseIcon className="size-5" />}
+                  <span className="sr-only">{a.ok ? t("stepOk") : t("stepFailed")}</span>
                 </span>
                 <span className="min-w-0">
                   <code className="font-mono text-base break-all text-board-text">
@@ -357,6 +355,14 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
                 </span>
               </li>
             ))}
+            {sending ? (
+              <li className="flex gap-2 text-base">
+                <span className="qm-pulse mt-1 shrink-0 text-signal">
+                  <HourglassIcon className="size-5" />
+                </span>
+                <span className="font-mono text-board-muted">{t("activityRunning")}</span>
+              </li>
+            ) : null}
           </ol>
         )}
       </section>

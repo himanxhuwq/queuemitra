@@ -116,6 +116,11 @@ export const SpeakerIcon = (p: IconProps) => (
     <path d="M4 9v6h4l5 4V5L8 9H4zM17 9a4 4 0 0 1 0 6" />
   </Svg>
 );
+export const HourglassIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" />
+  </Svg>
+);
 export const RetryIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4" />
