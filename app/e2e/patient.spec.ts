@@ -219,3 +219,18 @@ test("AC-20 phone 98xxxx3210 never appears in full (token page, token JSON, staf
   expect(await page.content()).not.toContain(phone);
   expect(await (await page.request.get("/api/staff/overview")).text()).not.toContain(phone);
 });
+
+test("AC-19c two devices each get their own assistant limit (laptop server, qm_device cookie)", async ({ browser, baseURL }, info) => {
+  test.skip(!["chrome-phone", "safari-iphone"].includes(info.project.name), "two projects are enough");
+  const send = async (ctx: import("@playwright/test").BrowserContext, text: string) =>
+    (await ctx.request.post(`${baseURL}/api/agent`, { data: { messages: [{ role: "user", text }], lang: "en" } })).status();
+  const a = await browser.newContext({ extraHTTPHeaders: {} });
+  const b = await browser.newContext({ extraHTTPHeaders: {} });
+  await (await a.newPage()).goto(`${baseURL}/`);
+  await (await b.newPage()).goto(`${baseURL}/`);
+  for (let i = 0; i < 8; i++) expect(await send(a, `hello ${i}`)).toBe(503); // offline (no key), not limited
+  expect(await send(a, "one more")).toBe(429); // device A is over its 8 a minute
+  expect(await send(b, "hello from B")).toBe(503); // device B still has its own count
+  await a.close();
+  await b.close();
+});

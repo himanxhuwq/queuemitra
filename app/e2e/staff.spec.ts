@@ -145,11 +145,13 @@ test.describe("staff access", () => {
 
   test("AC-19 (staff) too many PIN attempts gives a friendly wait message", async ({ page, context }, info) => {
     test.skip(info.project.name !== "chrome-desktop", "one project is enough; uses the correct PIN so no lockout");
+    await page.goto("/staff"); // first visit hands out the qm_device cookie (the per-visitor limit key)
     for (let i = 0; i < 5; i++) {
       const r = await page.request.post("/api/staff/login", { data: { pin: PIN } });
       expect(r.status()).toBe(200);
     }
-    await context.clearCookies();
+    // sign out by dropping only the staff cookie: the qm_device cookie is this visitor's limit key
+    for (const c of await context.cookies()) if (c.name !== "qm_device") await context.clearCookies({ name: c.name });
     await page.goto("/staff");
     await page.getByLabel("Staff PIN").fill(PIN);
     await page.getByRole("button", { name: "Sign in" }).click();

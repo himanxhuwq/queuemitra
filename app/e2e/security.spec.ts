@@ -18,7 +18,8 @@ test("SEC-1 XSS: a walk-in name with a script tag renders as text on the staff s
 
 test("SEC-2 CSRF: staff cookie is SameSite=Strict and httpOnly; staff POST without it is 401", async ({ page, context, playwright }) => {
   await staffLogin(page);
-  const cookie = (await context.cookies()).find((c) => c.httpOnly);
+  // the staff session cookie (since 5288716 there is also an anonymous qm_device cookie, Lax)
+  const cookie = (await context.cookies()).find((c) => c.httpOnly && c.name !== "qm_device");
   expect(cookie?.sameSite).toBe("Strict");
   const anon = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL, extraHTTPHeaders: { origin: "https://evil.example" } });
   expect((await anon.post("/api/staff/next", { data: { dept: "GEN" } })).status()).toBe(401);
@@ -72,7 +73,7 @@ test("SEC-11 mass assignment: extra fields (status, priority) in a booking are n
 
 test("SEC-14 session: after sign out the old cookie no longer works", async ({ page, context }) => {
   await staffLogin(page);
-  const old = (await context.cookies()).filter((c) => c.httpOnly);
+  const old = (await context.cookies()).filter((c) => c.httpOnly && c.name !== "qm_device");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByLabel("Staff PIN")).toBeVisible();
   await context.addCookies(old);
@@ -84,4 +85,17 @@ test("SEC-16 rate limits: bookings over 10 a minute get 429 with a friendly mess
   for (let i = 0; i < 12; i++) last = (await page.request.post("/api/book", { data: { name: "Rl", phone: "1", dept: "GEN", slotStart: "x" } })).status();
   expect(last).toBe(429);
   expect(PIN).toBeTruthy();
+});
+
+test("SEC-16b rate limits can't be dodged with a made-up qm_device cookie per request (laptop server)", async ({ playwright, baseURL }) => {
+  // Off Vercel the per-visitor key is the qm_device cookie, which the client controls. A script that
+  // invents a new id for every request must still hit a limit (e.g. a global booking cap).
+  const statuses: number[] = [];
+  for (let i = 0; i < 15; i++) {
+    const id = `forged${Date.now()}${i}${Math.random().toString(36).slice(2)}`.slice(0, 40);
+    const ctx = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { cookie: `qm_device=${id}` } });
+    statuses.push((await ctx.post("/api/book", { data: { name: "Rl", phone: "1", dept: "GEN", slotStart: "x" } })).status());
+    await ctx.dispose();
+  }
+  expect(statuses, `statuses: ${statuses.join(",")}`).toContain(429);
 });
