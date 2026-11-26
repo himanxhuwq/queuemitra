@@ -1,5 +1,5 @@
 import { agentInputSchema, type AgentLang } from "@/lib/contracts";
-import { handleAgent } from "@/server/agent";
+import { emergencyResult, handleAgent } from "@/server/agent";
 import { OFFLINE, SLOW_DOWN } from "@/server/agent-text";
 import { geminiFromEnv } from "@/server/gemini";
 import { clientIp, json, readBody } from "@/server/http";
@@ -12,6 +12,8 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const input = await readBody(request, agentInputSchema); // capped at 16 KB, cheap to read first
     lang = input.lang ?? lang;
+    const emergency = emergencyResult(input); // before any limit: an emergency always gets the 112 reply
+    if (emergency) return json(emergency.body, emergency.status);
     if (!takeToken("agent", clientIp(request))) {
       return json({ error: SLOW_DOWN[lang], reply: SLOW_DOWN[lang], actions: [] }, 429);
     }

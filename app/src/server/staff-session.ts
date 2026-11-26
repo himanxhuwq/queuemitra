@@ -79,3 +79,39 @@ export function requireStaff(request: Request): void {
     throw new QueueError(401, "Please log in with the staff PIN.");
   }
 }
+
+// ---------- wrong-PIN lockout across ALL visitors (per-IP limits alone can be dodged) ----------
+
+const MAX_WRONG_PINS = 10;
+const WRONG_PIN_WINDOW_MS = 5 * 60 * 1000;
+const LOCKOUT_MS = 5 * 60 * 1000;
+
+type PinGuard = { wrongAt: number[]; lockedUntil: number };
+const globalGuard = globalThis as unknown as { __queueMitraPinGuard?: PinGuard };
+
+function pinGuard(): PinGuard {
+  if (!globalGuard.__queueMitraPinGuard) globalGuard.__queueMitraPinGuard = { wrongAt: [], lockedUntil: 0 };
+  return globalGuard.__queueMitraPinGuard;
+}
+
+export function resetPinGuard(): void {
+  globalGuard.__queueMitraPinGuard = { wrongAt: [], lockedUntil: 0 };
+}
+
+/**
+ * Checks a PIN attempt. 10 wrong PINs in 5 minutes, from anyone, lock staff login for 5 minutes;
+ * while locked, even the right PIN is refused so guessing can't continue.
+ */
+export function attemptPin(pin: string, now: number = Date.now()): "ok" | "wrong" | "locked" {
+  const guard = pinGuard();
+  if (now < guard.lockedUntil) return "locked";
+  if (pinMatches(pin)) return "ok";
+
+  guard.wrongAt = guard.wrongAt.filter((at) => now - at < WRONG_PIN_WINDOW_MS);
+  guard.wrongAt.push(now);
+  if (guard.wrongAt.length >= MAX_WRONG_PINS) {
+    guard.lockedUntil = now + LOCKOUT_MS;
+    guard.wrongAt = [];
+  }
+  return "wrong";
+}

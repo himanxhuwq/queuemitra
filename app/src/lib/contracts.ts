@@ -142,7 +142,7 @@ export const agentInputSchema = z.object({
     .array(z.object({ role: z.enum(["user", "model"]), text: z.string().trim().min(1).max(500) }))
     .min(1)
     .max(20)
-    .refine((messages) => messages[messages.length - 1].role === "user", "The last message must be from the user."),
+    .refine((messages) => messages.at(-1)?.role === "user", "The last message must be from the user."),
   lang: z.enum(["en", "hi", "bn"]).optional(), // the UI language; the reply follows it unless the user writes in another
 });
 export type AgentInput = z.input<typeof agentInputSchema>;

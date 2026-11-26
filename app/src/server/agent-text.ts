@@ -56,21 +56,32 @@ export function detectLang(text: string, uiLang: AgentLang | undefined): AgentLa
   return uiLang ?? "en";
 }
 
+// Matched as whole words. A trailing "*" means "starts with", for Hindi and Bengali word endings.
 const EMERGENCY_WORDS = [
   // English
-  "emergency", "accident", "bleeding", "unconscious", "fainted", "not breathing", "can't breathe",
-  "cannot breathe", "breathing problem", "difficulty breathing", "chest pain", "heart attack", "stroke",
-  "seizure", "fits", "poison", "overdose", "severe burn", "snake bite", "suicide", "collapsed",
+  "emergency", "accident", "accidents", "bleeding", "unconscious", "fainted", "not breathing",
+  "can't breathe", "cant breathe", "cannot breathe", "breathing problem", "difficulty breathing",
+  "chest pain", "heart attack", "stroke", "seizure", "seizures", "poison", "poisoned", "poisoning",
+  "overdose", "severe burn", "snake bite", "snakebite", "suicide", "collapsed",
   // Hindi (and common romanised forms)
-  "आपातकाल", "इमरजेंसी", "दुर्घटना", "एक्सीडेंट", "खून बह", "बेहोश", "सांस नहीं", "साँस नहीं", "सांस लेने में",
-  "साँस लेने में", "सीने में दर्द", "छाती में दर्द", "दिल का दौरा", "हार्ट अटैक", "दौरा पड़", "ज़हर", "जहर",
-  "behosh", "saans nahi", "seene mein dard", "khoon beh",
+  "आपातकाल*", "इमरजेंसी", "दुर्घटना*", "एक्सीडेंट", "खून बह*", "बेहोश*", "सांस नहीं", "साँस नहीं",
+  "सांस लेने में*", "साँस लेने में*", "सीने में दर्द", "छाती में दर्द", "दिल का दौरा", "हार्ट अटैक",
+  "दौरा पड़*", "ज़हर*", "जहर*", "behosh", "saans nahi*", "seene mein dard", "khoon beh*",
   // Bengali
-  "জরুরি", "ইমার্জেন্সি", "দুর্ঘটনা", "অ্যাক্সিডেন্ট", "রক্তপাত", "রক্ত পড়", "অজ্ঞান", "শ্বাস নিতে",
-  "শ্বাসকষ্ট", "বুকে ব্যথা", "হার্ট অ্যাটাক", "খিঁচুনি", "বিষ",
+  "জরুরি অবস্থা", "জরুরী অবস্থা", "ইমার্জেন্সি", "দুর্ঘটনা*", "অ্যাক্সিডেন্ট", "রক্তপাত*", "রক্ত পড়*",
+  "অজ্ঞান*", "শ্বাস নিতে*", "শ্বাসকষ্ট*", "বুকে ব্যথা*", "হার্ট অ্যাটাক", "খিঁচুনি*", "বিষ খে*", "বিষাক্ত*",
 ];
 
+const WORD_CHAR = "[\\p{L}\\p{M}\\p{N}]";
+
+const EMERGENCY_PATTERNS = EMERGENCY_WORDS.map((entry) => {
+  const isPrefix = entry.endsWith("*");
+  const word = entry.replace(/\*$/, "").normalize("NFC");
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<!${WORD_CHAR})${escaped}${isPrefix ? "" : `(?!${WORD_CHAR})`}`, "u");
+});
+
 export function isEmergency(text: string): boolean {
-  const lower = text.toLowerCase();
-  return EMERGENCY_WORDS.some((word) => lower.includes(word));
+  const normalised = text.normalize("NFC").toLowerCase().replace(/[’‘`´]/g, "'");
+  return EMERGENCY_PATTERNS.some((pattern) => pattern.test(normalised));
 }

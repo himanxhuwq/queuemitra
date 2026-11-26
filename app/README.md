@@ -20,7 +20,7 @@ Production: `npm run build && npm start`. Checks: `npm run typecheck`, `npm run 
 |---|---|---|
 | `GEMINI_API_KEY` | Turns the assistant on. Get one free at Google AI Studio. | empty: the assistant says "offline", everything else works |
 | `GEMINI_MODEL` | Which Gemini model the assistant uses | `gemini-3.5-flash-lite` |
-| `STAFF_PIN` | PIN for the staff screen at `/staff` | `4321` (demo only; set your own) |
+| `STAFF_PIN` | PIN for the staff screen at `/staff` | `4321` (demo only). **Set your own on any public deploy**: this default is printed here. |
 
 ## How the backend works
 
@@ -44,20 +44,25 @@ Production: `npm run build && npm start`. Checks: `npm run typecheck`, `npm run 
   bodies over 16 KB are refused.
 - **Security headers** (content security policy, no framing, no sniffing) are set in `next.config.ts`.
 
-### Rate limits (the real values; per IP address, per minute)
+### Rate limits (the real values, per minute)
 
 | What | Limit | What the visitor sees when over it |
 |---|---|---|
-| Assistant messages (`/api/agent`) | 8 | "Too many messages. Please wait a minute…" in their language (429) |
+| Assistant messages (`/api/agent`), per visitor | 8 | "Too many messages. Please wait a minute…" in their language (429) |
+| Assistant messages, all visitors together | 12 | "Assistant busy, please use the booking form" (429) |
 | Bookings (`/api/book`) | 10 | "Too many requests. Please wait a minute…" (429) |
 | Cancels | 10 | same |
-| Staff PIN attempts (`/api/staff/login`) | 5 | same |
+| Staff PIN attempts (`/api/staff/login`), per visitor | 5 | same |
+| Wrong staff PINs, all visitors together | 10 in 5 minutes | staff login locked for 5 minutes, even with the right PIN (429) |
 | Other staff actions | 120 | same |
 | Reading slots, tokens and queues | 300 | same |
 
+Emergency messages are never limited: they always get the 112 reply.
 The limits use a token bucket in the server's memory: one token comes back every
 60 / limit seconds (for the assistant, one message every 7.5 seconds). With several server
-instances, each would keep its own count.
+instances, each would keep its own count. "Per visitor" means per IP address on Vercel, where the
+platform sets `x-forwarded-for`. Anywhere else that header could be faked, so all visitors share
+one count: on a laptop demo, 8 assistant messages a minute is the total for everyone.
 
 ### Where Gemini is called
 

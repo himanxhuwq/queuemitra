@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleAgent, MAX_TOOL_ROUNDS, maskPhonesInText, runTool } from "@/server/agent";
 import { EMERGENCY, OFFLINE } from "@/server/agent-text";
 import { acquireGeminiSlot, GeminiFailure, type Generate, type ModelTurn } from "@/server/gemini";
+import { resetRateLimits } from "@/server/rate-limit";
 import { getTokenView, resetStore } from "@/server/store";
+import { isEmergency } from "@/server/agent-text";
 
 const NOW = Date.parse("2026-11-26T03:00:00Z"); // 08:30 India time
 const SLOT = new Date("2026-11-26T09:00:00+05:30").toISOString();
@@ -25,6 +27,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   resetStore(NOW, false);
+  resetRateLimits();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -94,6 +97,18 @@ describe("agent tools", () => {
     expect(generate).toHaveBeenCalledTimes(MAX_TOOL_ROUNDS + 1);
     expect(result.body.actions).toHaveLength(MAX_TOOL_ROUNDS);
     expect(result.body.reply).toBe("Here is the information.");
+  });
+});
+
+describe("emergency words", () => {
+  it("match whole words, curly apostrophes and the spec's phrases", () => {
+    expect(isEmergency("I can’t breathe")).toBe(true);
+    expect(isEmergency("accident, lots of bleeding")).toBe(true);
+    expect(isEmergency("सांस नहीं आ रही")).toBe(true);
+    expect(isEmergency("বুকে ব্যথা হচ্ছে")).toBe(true);
+    expect(isEmergency("Does my shirt fit? The outfits and benefits")).toBe(false);
+    expect(isEmergency("I accidentally booked the wrong day")).toBe(false);
+    expect(isEmergency("এই বিষয়ে জানতে চাই")).toBe(false); // "about this topic"
   });
 });
 

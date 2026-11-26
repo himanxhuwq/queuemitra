@@ -13,11 +13,14 @@ export function errorResponse(status: number, message: string): Response {
   return json({ error: message }, status);
 }
 
-/** Best-effort client IP. On a host like Vercel the platform sets x-forwarded-for. */
+/**
+ * Rate-limit key. x-forwarded-for is trusted only on Vercel, where the platform sets it; anywhere
+ * else a visitor could fake it, so everyone shares one key ("direct").
+ */
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim().slice(0, 64);
-  return request.headers.get("x-real-ip")?.slice(0, 64) ?? "local";
+  if (process.env.VERCEL && forwarded) return forwarded.split(",")[0].trim().slice(0, 64);
+  return "direct";
 }
 
 /** Throws a 429 QueueError when this IP is over the limit. */

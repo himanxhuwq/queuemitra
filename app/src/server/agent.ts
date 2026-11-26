@@ -24,6 +24,7 @@ import {
   OFFLINE,
 } from "@/server/agent-text";
 import { acquireGeminiSlot, GeminiFailure, type Generate } from "@/server/gemini";
+import { takeToken } from "@/server/rate-limit";
 import {
   bookToken,
   cancelToken,
@@ -247,21 +248,31 @@ function fixed(status: number, reply: string, actions: AgentAction[] = []): Agen
   return { status, body: { error: reply, reply, actions } };
 }
 
+type AgentInputData = { messages: AgentMessage[]; lang?: AgentLang };
+
+function lastUserText(input: AgentInputData): string {
+  return [...input.messages].reverse().find((m) => m.role === "user")?.text ?? "";
+}
+
+/** The 112 reply when the latest message mentions an emergency, else null. Never rate-limited, never calls Gemini. */
+export function emergencyResult(input: AgentInputData): AgentResult | null {
+  const text = lastUserText(input);
+  if (!isEmergency(text)) return null;
+  return { status: 200, body: { reply: EMERGENCY[detectLang(text, input.lang)], actions: [], emergency: true } };
+}
+
 /**
  * Runs one assistant turn. `generate` is null when no API key is set.
- * Order: emergency words first (works offline), then offline, then the busy limiter, then Gemini.
+ * Order: emergency words first (works offline), then offline, then the global Gemini cap and the
+ * busy limiter, then Gemini.
  */
-export async function handleAgent(
-  input: { messages: AgentMessage[]; lang?: AgentLang },
-  generate: Generate | null,
-): Promise<AgentResult> {
-  const lastUser = [...input.messages].reverse().find((m) => m.role === "user")?.text ?? "";
-  const lang = detectLang(lastUser, input.lang);
+export async function handleAgent(input: AgentInputData, generate: Generate | null): Promise<AgentResult> {
+  const emergency = emergencyResult(input);
+  if (emergency) return emergency;
 
-  if (isEmergency(lastUser)) {
-    return { status: 200, body: { reply: EMERGENCY[lang], actions: [], emergency: true } };
-  }
+  const lang = detectLang(lastUserText(input), input.lang);
   if (!generate) return fixed(503, OFFLINE[lang]);
+  if (!takeToken("agentGlobal", "all")) return fixed(429, BUSY[lang]);
 
   const release = await acquireGeminiSlot();
   if (!release) return fixed(429, BUSY[lang]);
@@ -317,6 +328,6 @@ function finalBody(text: string, actions: AgentAction[], token: TokenView | unde
   if (!reply) reply = token ? bookedLine(token, lang) : COULD_NOT_FINISH[lang];
   const body: AgentResponse = { reply, actions };
   if (token) body.token = token;
-  if (reply.includes("112")) body.emergency = true;
+  if (/(^|[^\d-])112(?!\d)/.test(reply)) body.emergency = true; // "112" alone, not G-112 or 1120
   return body;
 }

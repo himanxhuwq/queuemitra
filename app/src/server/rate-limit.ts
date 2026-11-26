@@ -12,6 +12,7 @@ function buckets(): Map<string, Bucket> {
 
 export const LIMITS = {
   agent: 8,
+  agentGlobal: 12, // all visitors together, so one person can't use up the free Gemini quota
   book: 10,
   cancel: 10,
   staffLogin: 5,
@@ -32,7 +33,10 @@ export function takeToken(name: LimitName, key: string, now: number = Date.now()
   bucket.tokens = Math.min(perMinute, bucket.tokens + refill);
   bucket.updatedAt = now;
 
-  if (map.size >= MAX_BUCKETS && !map.has(id)) map.clear(); // crude memory guard under a flood
+  if (map.size >= MAX_BUCKETS && !map.has(id)) {
+    const oldest = map.keys().next().value; // Maps keep insertion order
+    if (oldest !== undefined) map.delete(oldest);
+  }
   map.set(id, bucket);
 
   if (bucket.tokens < 1) return false;

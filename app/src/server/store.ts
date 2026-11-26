@@ -143,7 +143,7 @@ function seed(now: number, withSampleTokens = true): State {
         dept,
         day: today,
         name: `Sample Patient ${patient}`,
-        phone: `90000${String(patient).padStart(5, "0")}`,
+        phone: `9000${String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0")}`, // random: public repo, nobody can cancel seeds
         slotStart: slotIso(today, dept.openMin + index * SLOT_MINUTES),
         source: "form",
         now,
