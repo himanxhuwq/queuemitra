@@ -11,6 +11,7 @@ const NAV = [
   { href: "/", key: "navHome" },
   { href: "/queue", key: "navQueue" },
   { href: "/staff", key: "navStaff" },
+  { href: "/admin", key: "navAdmin" },
 ] as const;
 
 function NavLinks({ pathname }: { pathname: string | null }) {
@@ -25,7 +26,7 @@ function NavLinks({ pathname }: { pathname: string | null }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={`qm-transition min-h-tap items-center whitespace-nowrap rounded-md px-2 text-base font-medium sm:px-4 ${
-              item.href === "/staff" ? "hidden sm:inline-flex" : "inline-flex"
+              item.href === "/staff" || item.href === "/admin" ? "hidden sm:inline-flex" : "inline-flex"
             } ${
               active ? "bg-accent-soft text-accent-strong" : "text-muted hover:bg-paper hover:text-ink"
             }`}

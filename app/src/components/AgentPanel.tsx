@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore, type Ref } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AgentAction, AgentResponse, TokenView } from "@/lib/contracts";
 import { deptLabel, SPEECH_LOCALE, type Lang } from "@/lib/i18n";
 import { postJSON } from "./api";
 import { errorKey, formatTime } from "./format";
-import { ChatIcon, CheckIcon, CloseIcon, HourglassIcon, MicIcon, PhoneIcon, SendIcon, TicketIcon } from "./icons";
+import { CheckIcon, CloseIcon, HourglassIcon, MicIcon, PhoneIcon, SendIcon, TicketIcon } from "./icons";
 import { useLang } from "./LanguageProvider";
 
 // ---------- Voice support (Chrome webkitSpeechRecognition + speechSynthesis) ----------
@@ -55,13 +55,6 @@ function speak(text: string, lang: Lang) {
   synth.speak(utter);
 }
 
-const isDesktopQuery = "(min-width: 1024px)";
-function subscribeDesktop(cb: () => void) {
-  const mq = window.matchMedia(isDesktopQuery);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-}
-
 // ---------- Types ----------
 
 type ChatMsg = {
@@ -70,12 +63,10 @@ type ChatMsg = {
   text: string;
   token?: TokenView;
   offline?: boolean;
-  local?: boolean; // not sent back to the model (greeting, offline notices)
+  local?: boolean; // not sent back to the model (offline notices)
 };
 
 type ActivityItem = AgentAction & { id: number; turn: number };
-
-export type AgentHandle = { openAndListen: () => void; open: () => void };
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T/;
 
@@ -89,15 +80,11 @@ function shortArgs(args: Record<string, unknown>, lang: Lang): string {
   return joined.length > 64 ? `${joined.slice(0, 61)}...` : joined;
 }
 
-// ---------- Component ----------
+// ---------- The assistant board (home hero) ----------
 
-export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseForm: () => void }) {
+export function AgentBoard({ onUseForm }: { onUseForm: () => void }) {
   const { t, lang } = useLang();
   const voiceOk = useVoiceSupported();
-  const isDesktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(isDesktopQuery).matches, () => false);
-
-  const [userOpen, setUserOpen] = useState<boolean | null>(null);
-  const open = userOpen ?? isDesktop;
 
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
@@ -112,8 +99,7 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
   const turnRef = useRef(0);
   const recRef = useRef<Recognition | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const activityRef = useRef<HTMLOListElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const timelineRef = useRef<HTMLOListElement>(null);
   const msgsRef = useRef<ChatMsg[]>([]);
 
   useEffect(() => {
@@ -122,8 +108,8 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
   }, [msgs, sending]);
 
   useEffect(() => {
-    activityRef.current?.scrollTo({ top: activityRef.current.scrollHeight });
-  }, [activity]);
+    timelineRef.current?.scrollTo({ top: timelineRef.current.scrollHeight });
+  }, [activity, sending]);
 
   useEffect(() => () => recRef.current?.abort(), []);
 
@@ -155,14 +141,14 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
     }
 
     // 429 / 503 carry a ready-made reply in the chosen language; anything else gets ours.
-    const body = (res.body ?? {}) as { reply?: unknown; actions?: unknown };
+    const body = (res.body ?? {}) as { reply?: unknown };
     const fallback = res.status === 503 ? t("assistantOffline") : t(errorKey(res.status));
     const reply = typeof body.reply === "string" && body.reply ? body.reply : fallback;
     setMsgs((prev) => [...prev, { id: idRef.current++, role: "model", text: reply, offline: true, local: true }]);
     if ((viaVoice || readAloud) && voiceOk) speak(reply, lang);
   }
 
-  function startListening() {
+  function toggleListening() {
     const Ctor = getRecognition();
     if (!Ctor || sending) return;
     if (listening) {
@@ -196,248 +182,217 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
     }
   }
 
-  useImperativeHandle(ref, () => ({
-    open: () => {
-      setUserOpen(true);
-      requestAnimationFrame(() => inputRef.current?.focus());
-    },
-    openAndListen: () => {
-      setUserOpen(true);
-      startListening();
-    },
-  }));
-
-  function close() {
-    recRef.current?.abort();
-    setUserOpen(false);
-  }
-
-  function goToForm() {
-    if (!isDesktop) setUserOpen(false);
-    onUseForm();
-  }
-
-  const greeting: ChatMsg = { id: 0, role: "model", text: t("greeting"), local: true };
-  const shown = [greeting, ...msgs];
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          setUserOpen(true);
-          requestAnimationFrame(() => inputRef.current?.focus());
-        }}
-        className="qm-transition fixed bottom-20 right-4 z-40 hidden h-tap-lg items-center gap-2 rounded-md bg-accent px-6 text-xl font-semibold text-white shadow-float hover:bg-accent-strong active:translate-y-px lg:bottom-6 lg:right-6 lg:inline-flex"
-      >
-        <ChatIcon />
-        {t("openAssistant")}
-      </button>
-    );
-  }
+  const chips = [t("suggestion1"), t("suggestion2"), t("suggestion3")];
 
   return (
-    <aside
-      aria-label={t("agentTitle")}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && !isDesktop) close();
-      }}
-      className="fixed inset-x-0 top-0 bottom-14 z-40 flex flex-col bg-surface lg:inset-x-auto lg:top-20 lg:right-6 lg:bottom-6 lg:w-md lg:rounded-ticket lg:border lg:border-line lg:shadow-float"
-    >
-      <div className="flex items-start gap-2 border-b border-line px-4 py-4">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold tracking-tight text-ink">{t("agentTitle")}</h2>
-          <p className="text-sm text-muted">{t("agentSub")}</p>
-        </div>
-        <button
-          type="button"
-          onClick={close}
-          className="qm-transition inline-flex h-12 items-center gap-2 rounded-md px-2 text-base font-medium text-muted hover:bg-paper hover:text-ink"
-        >
-          <CloseIcon />
-          {t("close")}
-        </button>
-      </div>
-
-      {emergency ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 bg-danger px-4 py-4 text-white">
-          <p className="min-w-0 flex-1 text-lg font-bold">{t("emergencyBanner")}</p>
-          <a
-            href="tel:112"
-            className="inline-flex h-12 items-center gap-2 rounded-md bg-surface px-4 text-base font-bold text-danger hover:bg-danger-soft"
-          >
-            <PhoneIcon />
-            {t("call112")}
-          </a>
-          <button
-            type="button"
-            onClick={() => setEmergency(false)}
-            className="inline-flex size-12 items-center justify-center rounded-md text-white hover:bg-surface/15"
-          >
-            <CloseIcon />
-            <span className="sr-only">{t("close")}</span>
-          </button>
-        </div>
-      ) : null}
-
-      <div ref={listRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4" aria-live="polite" aria-relevant="additions">
-        {shown.map((m) => (
-          <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-            <div
-              className={`max-w-[88%] rounded-md px-4 py-2 text-body ${
-                m.role === "user"
-                  ? "border-2 border-line-strong bg-surface text-ink"
-                  : m.offline
-                    ? "border border-signal bg-signal-soft text-ink"
-                    : "bg-accent-soft text-ink"
-              }`}
-            >
-              <p className="whitespace-pre-wrap">{m.text}</p>
-              {m.token ? <TokenMini token={m.token} /> : null}
-              {m.offline ? (
-                <button
-                  type="button"
-                  onClick={goToForm}
-                  className="mt-2 inline-flex h-12 items-center gap-2 rounded-md border-2 border-ink bg-surface px-4 font-semibold text-ink hover:bg-paper"
-                >
-                  <TicketIcon />
-                  {t("useForm")}
-                </button>
-              ) : null}
-            </div>
+    <div className="grid gap-6 lg:grid-cols-5">
+      {/* Board: conversation + input with the mic built in */}
+      <section
+        aria-label={t("agentTitle")}
+        className="flex min-h-96 flex-col overflow-hidden rounded-ticket bg-surface text-ink shadow-ticket lg:col-span-3"
+      >
+        <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
+          <div>
+            <h2 className="font-display text-xl font-bold text-ink">{t("agentTitle")}</h2>
+            <p className="text-base text-muted">{t("agentSub")}</p>
           </div>
-        ))}
-        {sending ? (
-          <div className="flex justify-start">
-            <p className="qm-dots rounded-md bg-paper px-4 py-2 text-base text-muted">
-              {t("thinking")} <span>.</span>
-              <span>.</span>
-              <span>.</span>
-            </p>
+          {voiceOk ? (
+            <label className="flex min-h-tap shrink-0 items-center gap-2 text-base text-muted">
+              <input
+                type="checkbox"
+                checked={readAloud}
+                onChange={(e) => {
+                  setReadAloud(e.target.checked);
+                  if (!e.target.checked) window.speechSynthesis?.cancel();
+                }}
+                className="size-5 accent-accent"
+              />
+              <span className="hidden sm:inline">{t("readAloud")}</span>
+              <span className="sr-only sm:hidden">{t("readAloud")}</span>
+            </label>
+          ) : null}
+        </div>
+
+        {emergency ? (
+          <div role="alert" className="flex flex-wrap items-center gap-4 bg-danger px-6 py-4 text-white">
+            <p className="min-w-0 flex-1 font-display text-xl font-bold">{t("emergencyBanner")}</p>
+            <a
+              href="tel:112"
+              className="inline-flex min-h-tap items-center gap-2 rounded-md bg-surface px-4 text-base font-bold text-danger hover:bg-danger-soft"
+            >
+              <PhoneIcon />
+              {t("call112")}
+            </a>
+            <button
+              type="button"
+              onClick={() => setEmergency(false)}
+              className="inline-flex size-12 items-center justify-center rounded-md text-white hover:bg-surface/15"
+            >
+              <CloseIcon />
+              <span className="sr-only">{t("close")}</span>
+            </button>
           </div>
         ) : null}
-        {msgs.length === 0 ? (
-          <div className="flex flex-wrap gap-2 pt-2">
-            {[t("suggestion1"), t("suggestion2")].map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => void send(s)}
-                className="qm-transition min-h-tap rounded-md border-2 border-accent bg-surface px-4 py-2 text-left text-base text-accent-strong hover:bg-accent-soft"
+
+        <div ref={listRef} className="max-h-96 min-h-48 flex-1 space-y-4 overflow-y-auto px-6 py-6" aria-live="polite">
+          <div className="flex justify-start">
+            <p className="max-w-[88%] rounded-md bg-accent-soft px-4 py-2 text-body text-ink">{t("greeting")}</p>
+          </div>
+          {msgs.map((m) => (
+            <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+              <div
+                className={`max-w-[88%] rounded-md px-4 py-2 text-body ${
+                  m.role === "user"
+                    ? "border-2 border-line-strong bg-surface text-ink"
+                    : m.offline
+                      ? "border border-signal bg-signal-soft text-ink"
+                      : "bg-accent-soft text-ink"
+                }`}
               >
-                {s}
+                <p className="whitespace-pre-wrap">{m.text}</p>
+                {m.token ? <TokenMini token={m.token} /> : null}
+                {m.offline ? (
+                  <button
+                    type="button"
+                    onClick={onUseForm}
+                    className="mt-2 inline-flex min-h-tap items-center gap-2 rounded-md border-2 border-accent bg-surface px-4 font-semibold text-accent-strong hover:bg-accent-soft"
+                  >
+                    <TicketIcon />
+                    {t("useForm")}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ))}
+          {sending ? (
+            <div className="flex justify-start">
+              <p className="qm-dots rounded-md bg-accent-soft px-4 py-2 text-body text-muted">
+                {t("thinking")} <span>.</span>
+                <span>.</span>
+                <span>.</span>
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        {msgs.length === 0 ? (
+          <div className="flex flex-wrap gap-2 px-6 pb-4">
+            {chips.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => void send(c)}
+                className="qm-transition min-h-tap rounded-md border-2 border-accent bg-surface px-4 py-2 text-left text-base font-semibold text-accent-strong hover:bg-accent-soft"
+              >
+                {c}
               </button>
             ))}
           </div>
         ) : null}
-      </div>
 
-      <section aria-labelledby="activity-title" data-surface="dark" className="bg-board px-4 py-2 text-board-text">
-        <h3 id="activity-title" className="flex items-center justify-between text-base font-semibold text-board-text">
-          <span>{t("activityTitle")}</span>
-          <span className="tabular font-normal text-board-muted">{t("stepsN", { n: activity.length })}</span>
-        </h3>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(input);
+          }}
+          className="border-t border-line p-4"
+        >
+          <div className="flex items-center gap-2 rounded-md border-2 border-line-strong bg-surface p-2 focus-within:border-accent">
+            {voiceOk ? (
+              <button
+                type="button"
+                onClick={toggleListening}
+                disabled={sending}
+                aria-pressed={listening}
+                className={`qm-transition grid size-14 shrink-0 place-items-center rounded-full text-white disabled:bg-line disabled:text-muted ${
+                  listening ? "animate-listen bg-accent-strong" : "bg-accent hover:bg-accent-strong"
+                }`}
+              >
+                <MicIcon className={`size-7 ${listening ? "qm-pulse" : ""}`} />
+                <span className="sr-only">{listening ? t("stop") : t("speakBtn")}</span>
+              </button>
+            ) : null}
+            <label htmlFor="agent-input" className="sr-only">
+              {t("messageLabel")}
+            </label>
+            <input
+              id="agent-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              maxLength={500}
+              autoComplete="off"
+              placeholder={listening ? t("listening") : t("askPlaceholder")}
+              className="min-h-tap min-w-0 flex-1 bg-transparent px-2 text-body text-ink outline-none placeholder:text-muted"
+            />
+            <button
+              type="submit"
+              disabled={sending || !input.trim()}
+              className="qm-transition inline-flex min-h-tap shrink-0 items-center gap-2 rounded-md bg-accent px-4 text-base font-semibold text-white hover:bg-accent-strong disabled:bg-line disabled:text-muted"
+            >
+              <SendIcon className="size-5" />
+              {t("send")}
+            </button>
+          </div>
+          {voiceOk ? (
+            <p className="mt-2 text-base text-muted">{listening ? t("listening") : `${t("speakBtn")}: ${t("speakHint")}`}</p>
+          ) : null}
+          {micError ? (
+            <p role="alert" className="mt-2 text-base font-medium text-danger">
+              {micError}
+            </p>
+          ) : null}
+        </form>
+      </section>
+
+      {/* Gemini at work: one card per tool call */}
+      <section
+        aria-labelledby="gemini-work"
+        data-surface="dark"
+        className="flex flex-col rounded-ticket border border-board-muted/30 p-6 lg:col-span-2"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <h2 id="gemini-work" className="font-mono text-base font-semibold text-signal">
+            {t("geminiAtWork")}
+          </h2>
+          <span className="tabular font-mono text-base text-board-muted">{t("stepsN", { n: activity.length })}</span>
+        </div>
         {activity.length === 0 && !sending ? (
-          <p className="py-2 text-base text-board-muted">{t("activityEmpty")}</p>
+          <p className="mt-6 text-body text-board-muted">{t("timelineEmpty")}</p>
         ) : (
-          <ol ref={activityRef} className="max-h-36 space-y-1 overflow-y-auto py-2 lg:max-h-44">
-            {activity.map((a) => (
-              <li key={a.id} className="flex gap-2 text-base">
-                <span className={`mt-1 shrink-0 ${a.ok ? "text-signal" : "text-danger-soft"}`}>
+          <ol ref={timelineRef} className="mt-6 max-h-96 space-y-4 overflow-y-auto" aria-live="polite">
+            {activity.map((a, i) => (
+              <li key={a.id} className="relative flex gap-4">
+                <span
+                  className={`grid size-10 shrink-0 place-items-center rounded-full border-2 ${
+                    a.ok ? "border-signal text-signal" : "border-danger-soft text-danger-soft"
+                  }`}
+                >
                   {a.ok ? <CheckIcon className="size-5" /> : <CloseIcon className="size-5" />}
                   <span className="sr-only">{a.ok ? t("stepOk") : t("stepFailed")}</span>
                 </span>
-                <span className="min-w-0">
-                  <code className="font-mono text-base break-all text-board-text">
+                {i < activity.length - 1 || sending ? (
+                  <span aria-hidden="true" className="absolute top-10 left-5 h-full w-0.5 bg-board-muted/30" />
+                ) : null}
+                <div className="min-w-0 flex-1 rounded-md border border-board-muted/30 px-4 py-2">
+                  <code className="block font-mono text-base break-all text-board-text">
                     {a.tool}({shortArgs(a.args ?? {}, lang)})
                   </code>
-                  <span className="block font-mono text-board-muted">{a.summary}</span>
-                </span>
+                  <p className="font-mono text-base text-board-muted">{a.summary}</p>
+                </div>
               </li>
             ))}
             {sending ? (
-              <li className="flex gap-2 text-base">
-                <span className="qm-pulse mt-1 shrink-0 text-signal">
+              <li className="flex gap-4">
+                <span className="qm-pulse grid size-10 shrink-0 place-items-center rounded-full border-2 border-board-muted text-board-muted">
                   <HourglassIcon className="size-5" />
                 </span>
-                <span className="font-mono text-board-muted">{t("activityRunning")}</span>
+                <p className="self-center font-mono text-base text-board-muted">{t("activityRunning")}</p>
               </li>
             ) : null}
           </ol>
         )}
       </section>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(input);
-        }}
-        className="border-t border-line p-4"
-      >
-        {voiceOk ? (
-          <button
-            type="button"
-            onClick={startListening}
-            disabled={sending}
-            aria-pressed={listening}
-            className={`qm-transition mb-2 inline-flex h-tap-lg w-full items-center justify-center gap-2 rounded-md text-lg font-semibold active:translate-y-px disabled:opacity-60 ${
-              listening ? "bg-accent-strong text-white animate-listen" : "bg-accent text-white hover:bg-accent-strong"
-            }`}
-          >
-            <MicIcon className={`size-6 ${listening ? "qm-pulse" : ""}`} />
-            {listening ? `${t("listening")} (${t("stop")})` : t("speakBtn")}
-          </button>
-        ) : null}
-        {micError ? (
-          <p role="alert" className="mb-2 text-sm font-medium text-danger">
-            {micError}
-          </p>
-        ) : null}
-        <div className="flex items-end gap-2">
-          <label htmlFor="agent-input" className="sr-only">
-            {t("messageLabel")}
-          </label>
-          <textarea
-            id="agent-input"
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void send(input);
-              }
-            }}
-            rows={1}
-            maxLength={500}
-            placeholder={t("messageLabel")}
-            className="min-h-12 flex-1 resize-none rounded-md border-2 border-line-strong px-4 py-2 text-base text-ink placeholder:text-muted"
-          />
-          <button
-            type="submit"
-            disabled={sending || !input.trim()}
-            className="qm-transition inline-flex h-12 items-center gap-2 rounded-md bg-accent px-4 text-base font-semibold text-white hover:bg-accent-strong disabled:opacity-60"
-          >
-            <SendIcon className="size-5" />
-            {t("send")}
-          </button>
-        </div>
-        {voiceOk ? (
-          <label className="mt-2 flex min-h-10 items-center gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              checked={readAloud}
-              onChange={(e) => {
-                setReadAloud(e.target.checked);
-                if (!e.target.checked) window.speechSynthesis?.cancel();
-              }}
-              className="size-5 accent-accent"
-            />
-            {t("readAloud")}
-          </label>
-        ) : null}
-      </form>
-    </aside>
+    </div>
   );
 }
 
@@ -445,28 +400,31 @@ function TokenMini({ token }: { token: TokenView }) {
   const { t, lang } = useLang();
   const prefix = token.code.split("-")[0] ?? "";
   return (
-    <div className="mt-2 rounded-ticket bg-signal p-4 text-ink shadow-ticket animate-ticket-print">
-      <p className="text-base font-semibold text-ink">{t("yourToken")}</p>
-      <p className="token-code tabular text-5xl text-ink">{token.code}</p>
-      <p className="mt-1 text-base font-medium">
-        {deptLabel(lang, prefix, token.deptName)}, {token.room}
-      </p>
-      <p className="text-base text-ink">
-        {formatTime(token.slotStart, lang)}.{" "}
-        {token.position === 0
-          ? t("noOneBefore")
-          : token.position === 1
-            ? t("peopleBeforeOne")
-            : t("peopleBefore", { n: token.position })}
-        , {t("aboutMin", { n: token.estWaitMin })}
-      </p>
-      <Link
-        href={`/token/${encodeURIComponent(token.code)}`}
-        className="mt-2 inline-flex h-12 items-center gap-2 rounded-md bg-accent px-4 font-semibold text-white hover:bg-accent-strong"
-      >
-        <TicketIcon />
-        {t("openToken")}
-      </Link>
+    <div className="ticket-shadow mt-4">
+      <div className="animate-ticket-print rounded-ticket bg-signal p-4 text-ink">
+        <p className="text-base font-semibold text-ink">{t("yourToken")}</p>
+        <p className="token-code tabular text-5xl text-ink">{token.code}</p>
+        <div aria-hidden="true" className="my-2 border-t-2 border-dashed border-ink" />
+        <p className="font-display text-lg font-bold">
+          {deptLabel(lang, prefix, token.deptName)}, {token.room}
+        </p>
+        <p className="text-base text-ink">
+          {formatTime(token.slotStart, lang)}.{" "}
+          {token.position === 0
+            ? t("noOneBefore")
+            : token.position === 1
+              ? t("peopleBeforeOne")
+              : t("peopleBefore", { n: token.position })}
+          , {t("aboutMin", { n: token.estWaitMin })}
+        </p>
+        <Link
+          href={`/token/${encodeURIComponent(token.code)}`}
+          className="mt-2 inline-flex min-h-tap items-center gap-2 rounded-md bg-accent px-4 font-semibold text-white hover:bg-accent-strong"
+        >
+          <TicketIcon />
+          {t("openToken")}
+        </Link>
+      </div>
     </div>
   );
 }
