@@ -174,3 +174,30 @@ export const staffWalkinSchema = z.object({
   priority: z.boolean().optional(),
 });
 export const staffPauseSchema = z.object({ dept: deptIdSchema, paused: z.boolean() });
+
+// ---------- Accounts (patient and hospital roles) ----------
+
+export type UserRole = "patient" | "hospital";
+export type AuthUser = { name: string; email: string; role: UserRole };
+
+// POST /api/auth/signup and POST /api/auth/login (both set the httpOnly qm_session cookie)
+export type AuthResponse = { ok: true; user: AuthUser };
+// GET /api/auth/me (always 200)
+export type AuthMeResponse = { signedIn: false } | { signedIn: true; user: AuthUser };
+// GET /api/me/tokens (patient session only), newest first
+export type MyTokensResponse = { tokens: TokenView[] };
+
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address"));
+
+export const signupInputSchema = z.object({
+  name: nameSchema,
+  email: emailSchema,
+  password: z.string().min(8, "Use at least 8 characters").max(72, "Use at most 72 characters"),
+});
+export type SignupInput = z.input<typeof signupInputSchema>;
+
+export const loginInputSchema = z.object({
+  email: z.string().trim().toLowerCase().min(3).max(254),
+  password: z.string().min(1).max(72),
+});
+export type LoginInput = z.input<typeof loginInputSchema>;
