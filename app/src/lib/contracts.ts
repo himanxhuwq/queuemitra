@@ -76,6 +76,9 @@ export type AgentResponse = {
   token?: TokenView;
   emergency?: true;
 };
+// 429 (busy) and 503 (offline, quota, error) also carry a ready-to-show reply in the chosen language.
+export type AgentErrorResponse = { error: string; reply: string; actions: AgentAction[] };
+export type AgentLang = "en" | "hi" | "bn";
 
 // Staff
 export type WalkinResponse = { token: TokenView };
@@ -98,6 +101,7 @@ export type StaffDeptQueue = {
 };
 export type StaffOverviewResponse = { departments: StaffDeptQueue[]; updatedAt: string };
 export type StaffNextResponse = { ok: true; nowServing: string | null };
+export type StaffPriorityResponse = { ok: true; priority: boolean }; // priority toggles on/off
 
 // ---------- Input schemas (server validates with these; the client may reuse them) ----------
 
@@ -136,6 +140,7 @@ export const agentInputSchema = z.object({
     .array(z.object({ role: z.enum(["user", "model"]), text: z.string().trim().min(1).max(500) }))
     .min(1)
     .max(20),
+  lang: z.enum(["en", "hi", "bn"]).optional(), // the UI language; the reply follows it unless the user writes in another
 });
 export type AgentInput = z.input<typeof agentInputSchema>;
 
