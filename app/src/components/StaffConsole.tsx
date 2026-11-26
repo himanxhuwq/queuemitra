@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { StaffDeptQueue, StaffOverviewResponse, WalkinResponse } from "@/lib/contracts";
+import type { StaffDeptQueue, StaffOverviewResponse, StaffSignedOutResponse, WalkinResponse } from "@/lib/contracts";
 import { deptLabel } from "@/lib/i18n";
 import { postJSON } from "./api";
 import { errorKey, formatTime, formatTimeWithSeconds } from "./format";
@@ -13,11 +13,13 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
 
 export function StaffConsole() {
   const { t, lang } = useLang();
-  const poll = usePoll<StaffOverviewResponse>("/api/staff/overview");
+  const poll = usePoll<StaffOverviewResponse | StaffSignedOutResponse>("/api/staff/overview");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
 
-  const signedOut = poll.status === 401;
+  // Signed out = 200 { signedIn: false } (current contract) or a 401 from an expired session.
+  const signedOut = poll.status === 401 || poll.data?.signedIn === false;
+  const overview = poll.data && poll.data.signedIn === true ? poll.data : null;
 
   async function act(key: string, url: string, body: unknown, okText?: string) {
     setBusy(key);
@@ -43,7 +45,7 @@ export function StaffConsole() {
     );
   }
 
-  if (signedOut || !poll.data) {
+  if (signedOut || !overview) {
     return (
       <Main>
         <PinLogin onSignedIn={() => void poll.refresh()} networkError={!signedOut && poll.error ? t(errorKey(poll.status ?? 0)) : null} />
@@ -51,7 +53,7 @@ export function StaffConsole() {
     );
   }
 
-  const departments = poll.data.departments;
+  const departments = overview.departments;
 
   return (
     <Main wide>
