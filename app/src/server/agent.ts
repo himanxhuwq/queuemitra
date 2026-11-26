@@ -24,6 +24,7 @@ import {
   OFFLINE,
 } from "@/server/agent-text";
 import { acquireGeminiSlot, GeminiFailure, type Generate } from "@/server/gemini";
+import { countAgent } from "@/server/agent-stats";
 import { takeToken } from "@/server/rate-limit";
 import {
   bookToken,
@@ -306,6 +307,8 @@ async function converse(messages: AgentMessage[], uiLang: AgentLang, replyLang: 
           return { functionResponse: { id: call.id, name: call.name, response: { ok: false, error: "Too many tools at once" } } };
         }
         const outcome = runTool(call);
+        countAgent("toolCallsToday");
+        if (outcome.action.tool === "book_appointment" && outcome.action.ok) countAgent("bookingsViaAgent");
         actions.push(outcome.action);
         if (outcome.token) token = outcome.token;
         return { functionResponse: { id: call.id, name: call.name, response: outcome.response } };

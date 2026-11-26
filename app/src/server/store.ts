@@ -7,6 +7,7 @@ import type {
   Slot,
   StaffDeptQueue,
   StaffOverviewResponse,
+  StaffStatsResponse,
   StaffTokenRow,
   TokenSource,
   TokenStatus,
@@ -463,4 +464,36 @@ export function staffOverview(now: number = Date.now()): StaffOverviewResponse {
     };
   });
   return { signedIn: true, departments, updatedAt: new Date(state.updatedAt).toISOString() };
+}
+
+/** Today's queue numbers for the staff dashboard (the assistant counters are added by the route). */
+export function queueStats(now: number = Date.now()): Omit<StaffStatsResponse, "gemini"> {
+  const state = getState();
+  const today = istDate(now);
+  const todays = state.tokens.filter((t) => t.day === today);
+  const waiting = todays.filter((t) => t.status === "waiting");
+  const waits = waiting.map((t) => toView(state, t).estWaitMin);
+  const totalWait = waits.reduce((sum, minutes) => sum + minutes, 0);
+
+  return {
+    tokensToday: todays.length,
+    waitingNow: waiting.length,
+    servedToday: todays.filter((t) => t.status === "done").length,
+    skippedToday: todays.filter((t) => t.status === "skipped").length,
+    avgWaitMin: waits.length > 0 ? Math.round(totalWait / waits.length) : 0,
+    bookingsBySource: {
+      agent: todays.filter((t) => t.source === "agent").length,
+      form: todays.filter((t) => t.source === "form").length,
+      walkin: todays.filter((t) => t.source === "walkin").length,
+    },
+    perDept: state.departments.map((dept) => ({
+      dept: dept.id,
+      name: dept.name,
+      waiting: waiting.filter((t) => t.deptId === dept.id).length,
+      served: todays.filter((t) => t.deptId === dept.id && t.status === "done").length,
+      avgMinutes: dept.avgMinutes,
+      paused: dept.paused,
+    })),
+    updatedAt: new Date(state.updatedAt).toISOString(),
+  };
 }
