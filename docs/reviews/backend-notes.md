@@ -41,6 +41,11 @@
 | 18 Open redirects | N/A: the API never redirects. |
 | 19 Webhooks | N/A. |
 
+- Rate-limit key off Vercel: an anonymous device-id cookie `qm_device` (httpOnly, SameSite=Lax, 1 year, set by
+  `src/proxy.ts`), so judges on their own phones each get their own count on a laptop server. **Lead: spec.md
+  "Legal" says no cookies besides the staff session; this one is strictly functional (rate limiting, no
+  tracking), so still no banner, but the privacy note should mention it.**
+
 ## Known limits (fine for the demo, say so for a real launch)
 - In-memory store and rate limits: one server instance; restart wipes data and staff sessions.
 - `x-forwarded-for` is trusted for the client IP; correct behind Vercel or a proxy that overwrites it.

@@ -1,5 +1,7 @@
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/agent/route";
+import { proxy } from "@/proxy";
 import { agentInputSchema } from "@/lib/contracts";
 import { resetRateLimits } from "@/server/rate-limit";
 import { attemptPin, resetPinGuard } from "@/server/staff-session";
@@ -52,5 +54,34 @@ describe("R4: wrong PINs lock staff login for everyone", () => {
 describe("Y1: bad agent input", () => {
   it("rejects an empty messages list as invalid input instead of crashing", () => {
     expect(agentInputSchema.safeParse({ messages: [] }).success).toBe(false);
+  });
+});
+
+describe("per-device limits on a laptop server (not Vercel)", () => {
+  function fromDevice(text: string, deviceId: string | null): Request {
+    const request = agentRequest(text, "10.0.0.1");
+    if (deviceId) request.headers.set("cookie", `qm_device=${deviceId}`);
+    return request;
+  }
+
+  it("gives each device its own 8 messages a minute; cookie-less requests share one count", async () => {
+    const phoneA = "aaaaaaaaaaaaaaaaaaaaaaaa";
+    const phoneB = "bbbbbbbbbbbbbbbbbbbbbbbb";
+    for (let i = 0; i < 8; i += 1) await POST(fromDevice("hello", phoneA));
+    expect((await POST(fromDevice("hello", phoneA))).status).toBe(429);
+    expect((await POST(fromDevice("hello", phoneB))).status).toBe(503); // offline reply, not limited
+
+    for (let i = 0; i < 8; i += 1) await POST(fromDevice("hello", null));
+    expect((await POST(fromDevice("hello", null))).status).toBe(429);
+  });
+
+  it("sets an httpOnly device cookie on the first visit only", async () => {
+    const first = proxy(new NextRequest("http://localhost/"));
+    const cookie = first.cookies.get("qm_device");
+    expect(cookie?.value).toMatch(/^[a-f0-9]{32}$/);
+    expect(cookie?.httpOnly).toBe(true);
+
+    const again = proxy(new NextRequest("http://localhost/", { headers: { cookie: `qm_device=${cookie?.value}` } }));
+    expect(again.cookies.get("qm_device")).toBeUndefined();
   });
 });

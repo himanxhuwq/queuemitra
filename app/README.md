@@ -61,8 +61,10 @@ Emergency messages are never limited: they always get the 112 reply.
 The limits use a token bucket in the server's memory: one token comes back every
 60 / limit seconds (for the assistant, one message every 7.5 seconds). With several server
 instances, each would keep its own count. "Per visitor" means per IP address on Vercel, where the
-platform sets `x-forwarded-for`. Anywhere else that header could be faked, so all visitors share
-one count: on a laptop demo, 8 assistant messages a minute is the total for everyone.
+platform sets `x-forwarded-for`. Anywhere else (a laptop demo) that header could be faked, so each
+browser gets an anonymous device id instead: a random value in an httpOnly cookie (`qm_device`, set
+by `src/proxy.ts` on the first visit, used only for these limits). Requests without it share one count.
+The two "all visitors together" limits stop anyone who clears cookies to dodge their own limit.
 
 ### Where Gemini is called
 

@@ -1,5 +1,6 @@
 // Small helpers every route handler uses: JSON body with a size cap, errors, rate limits.
 import type { z } from "zod";
+import { DEVICE_COOKIE, isDeviceId, readCookie } from "@/server/device";
 import { LimitName, takeToken } from "@/server/rate-limit";
 import { QueueError } from "@/server/store";
 
@@ -14,13 +15,15 @@ export function errorResponse(status: number, message: string): Response {
 }
 
 /**
- * Rate-limit key. x-forwarded-for is trusted only on Vercel, where the platform sets it; anywhere
- * else a visitor could fake it, so everyone shares one key ("direct").
+ * Per-visitor rate-limit key. On Vercel: the IP from x-forwarded-for (the platform sets it).
+ * Elsewhere that header could be faked, so: the anonymous device-id cookie, or one shared key
+ * ("direct") for requests without it. The global caps still apply to everyone.
  */
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (process.env.VERCEL && forwarded) return forwarded.split(",")[0].trim().slice(0, 64);
-  return "direct";
+  const deviceId = readCookie(request, DEVICE_COOKIE);
+  return isDeviceId(deviceId) ? `device:${deviceId}` : "direct";
 }
 
 /** Throws a 429 QueueError when this IP is over the limit. */

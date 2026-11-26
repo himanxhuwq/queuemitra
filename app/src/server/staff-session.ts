@@ -1,6 +1,7 @@
 // Staff PIN login. The session is a random id in an httpOnly, SameSite=Strict cookie,
 // kept in server memory for 8 hours. Restarting the server logs everyone out.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { readCookie } from "@/server/device";
 import { QueueError } from "@/server/store";
 
 export const STAFF_COOKIE = "qm_staff";
@@ -59,15 +60,6 @@ export function cookieOptions(request: Request, maxAgeSeconds: number) {
 }
 
 export const SESSION_SECONDS = SESSION_MS / 1000;
-
-function readCookie(request: Request, name: string): string | undefined {
-  const header = request.headers.get("cookie") ?? "";
-  for (const part of header.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) return rest.join("=");
-  }
-  return undefined;
-}
 
 export function sessionIdFrom(request: Request): string | undefined {
   return readCookie(request, STAFF_COOKIE);
