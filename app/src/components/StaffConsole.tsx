@@ -111,7 +111,7 @@ export function StaffConsole() {
 
 function Main({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <main className={`mx-auto w-full flex-1 px-4 py-8 lg:px-6 ${wide ? "max-w-7xl" : "max-w-md"}`}>{children}</main>
+    <main className={`mx-auto w-full flex-1 px-4 py-8 lg:px-8 ${wide ? "max-w-7xl" : "max-w-md"}`}>{children}</main>
   );
 }
 

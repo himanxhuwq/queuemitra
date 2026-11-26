@@ -19,6 +19,8 @@ export const LIMITS = {
   cancelGlobal: 60, // all visitors together
   otp: 6,
   otpGlobal: 60, // all visitors together (each send may cost an SMS)
+  tts: 20,
+  ttsGlobal: 40, // all visitors together (each reply read aloud costs ElevenLabs characters)
   staffLogin: 5,
   login: 5,
   signup: 5,

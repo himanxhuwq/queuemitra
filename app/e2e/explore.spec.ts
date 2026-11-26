@@ -39,7 +39,7 @@ test("EXP keyboard only: skip link, language, form step 1 -> 2 -> 3 with visible
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#book").getByRole("button", { name: /left/ }).first()).toBeVisible();
   await page.keyboard.press(tab);
-  expect(await page.evaluate(() => document.activeElement?.tagName + " " + document.activeElement?.textContent)).toMatch(/BUTTON .*left/);
+  expect(await page.evaluate(() => document.activeElement?.tagName + " " + document.activeElement?.getAttribute("aria-label"))).toMatch(/BUTTON .*left/);
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Patient name")).toBeVisible();
   await expect(page.locator("#book").getByRole("heading", { name: "Your name and phone" })).toBeFocused();

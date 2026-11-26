@@ -22,12 +22,12 @@ const L: Record<Lang, Record<string, string>> = {
     book2: "Book an appointment", track: "Track your token", trackTitle: "Track your token", trackSub: "Type the code on your token, like E-12. Your place and wait update live.", code: "Token code", go: "Show my turn", liveBoard: "See the live queue board", hospitalLogin: "Hospital login", staffTitle: "Hospital staff sign in", staffSub: "Admins manage tokens, slot requests and the live queue.", bookTitle: "Book an appointment", bookSub: "Pick a doctor, a time and your name. Your token comes instantly.", 
     signIn: "Sign in", signUp: "Create account", email: "Email", password: "Password", name: "Your name",
     signInTitle: "Sign in to QueueMitra", signInSub: "Patients see their tokens. Hospital staff see the hospital dashboard.",
-    signUpTitle: "Create your patient account", signUpSub: "Book tokens, track your turn live, and ask the Gemini assistant.",
+    signUpTitle: "Create your patient account", signUpSub: "Book tokens, track your turn live, and ask Mitra.",
     noAccount: "New here?", haveAccount: "Already have an account?", wrong: "Email or password is wrong.",
     taken: "That email can't be used. Try signing in.", tooMany: "Too many tries. Please wait a few minutes.",
     failed: "Something went wrong. Please try again.", working: "Please wait...", hello: "Hello",
     book: "Book a token", myTokens: "My tokens", none: "No tokens yet. Book one above.", open: "Open",
-    ask: "Or ask the Gemini assistant", askSub: "Speak or type in Bengali, Hindi or English. It books for you.",
+    ask: "Or ask Mitra", askSub: "Speak or type in Bengali, Hindi or English. It books for you.",
     signOut: "Sign out", dashboard: "My dashboard", hospital: "Hospital dashboard", pwHint: "At least 8 characters",
     patient: "I'm a patient", staff: "Hospital staff", landTitle: "Your hospital token, without the queue.",
     landSub: "Book in three taps or just ask in your language. Watch your turn live from anywhere.",
@@ -36,12 +36,12 @@ const L: Record<Lang, Record<string, string>> = {
     book2: "अपॉइंटमेंट बुक करें", track: "अपना टोकन ट्रैक करें", trackTitle: "अपना टोकन ट्रैक करें", trackSub: "अपने टोकन का कोड लिखें, जैसे E-12। आपकी जगह और इंतज़ार लाइव दिखेगा।", code: "टोकन कोड", go: "मेरी बारी दिखाएं", liveBoard: "लाइव कतार बोर्ड देखें", hospitalLogin: "अस्पताल लॉगिन", staffTitle: "अस्पताल स्टाफ साइन इन", staffSub: "एडमिन टोकन, स्लॉट अनुरोध और लाइव कतार संभालते हैं।", bookTitle: "अपॉइंटमेंट बुक करें", bookSub: "डॉक्टर, समय और अपना नाम चुनें। टोकन तुरंत मिलेगा।", 
     signIn: "साइन इन", signUp: "खाता बनाएं", email: "ईमेल", password: "पासवर्ड", name: "आपका नाम",
     signInTitle: "QueueMitra में साइन इन करें", signInSub: "मरीज़ अपने टोकन देखते हैं। अस्पताल स्टाफ अस्पताल डैशबोर्ड देखता है।",
-    signUpTitle: "मरीज़ खाता बनाएं", signUpSub: "टोकन बुक करें, अपनी बारी लाइव देखें, और Gemini सहायक से पूछें।",
+    signUpTitle: "मरीज़ खाता बनाएं", signUpSub: "टोकन बुक करें, अपनी बारी लाइव देखें, और Mitra सहायक से पूछें।",
     noAccount: "नए हैं?", haveAccount: "पहले से खाता है?", wrong: "ईमेल या पासवर्ड गलत है।",
     taken: "यह ईमेल इस्तेमाल नहीं हो सकता। साइन इन करके देखें।", tooMany: "बहुत ज़्यादा कोशिशें। कुछ मिनट रुकें।",
     failed: "कुछ गड़बड़ हुई। फिर से कोशिश करें।", working: "कृपया रुकें...", hello: "नमस्ते",
     book: "टोकन बुक करें", myTokens: "मेरे टोकन", none: "अभी कोई टोकन नहीं। ऊपर बुक करें।", open: "खोलें",
-    ask: "या Gemini सहायक से पूछें", askSub: "बांग्ला, हिंदी या अंग्रेज़ी में बोलें या लिखें। वह बुक कर देगा।",
+    ask: "या Mitra सहायक से पूछें", askSub: "बांग्ला, हिंदी या अंग्रेज़ी में बोलें या लिखें। वह बुक कर देगा।",
     signOut: "साइन आउट", dashboard: "मेरा डैशबोर्ड", hospital: "अस्पताल डैशबोर्ड", pwHint: "कम से कम 8 अक्षर",
     patient: "मैं मरीज़ हूं", staff: "अस्पताल स्टाफ", landTitle: "अस्पताल का टोकन, बिना लाइन के।",
     landSub: "तीन टैप में बुक करें या अपनी भाषा में पूछें। अपनी बारी कहीं से भी लाइव देखें।",
@@ -50,12 +50,12 @@ const L: Record<Lang, Record<string, string>> = {
     book2: "অ্যাপয়েন্টমেন্ট বুক করুন", track: "আপনার টোকেন ট্র্যাক করুন", trackTitle: "আপনার টোকেন ট্র্যাক করুন", trackSub: "টোকেনের কোড লিখুন, যেমন E-12। আপনার জায়গা আর অপেক্ষা লাইভ দেখাবে।", code: "টোকেন কোড", go: "আমার পালা দেখান", liveBoard: "লাইভ লাইন বোর্ড দেখুন", hospitalLogin: "হাসপাতাল লগইন", staffTitle: "হাসপাতাল কর্মী সাইন ইন", staffSub: "অ্যাডমিনরা টোকেন, স্লট অনুরোধ আর লাইভ লাইন সামলান।", bookTitle: "অ্যাপয়েন্টমেন্ট বুক করুন", bookSub: "ডাক্তার, সময় আর আপনার নাম বেছে নিন। টোকেন সঙ্গে সঙ্গে পাবেন।", 
     signIn: "সাইন ইন", signUp: "অ্যাকাউন্ট খুলুন", email: "ইমেল", password: "পাসওয়ার্ড", name: "আপনার নাম",
     signInTitle: "QueueMitra-তে সাইন ইন করুন", signInSub: "রোগীরা নিজের টোকেন দেখেন। হাসপাতাল কর্মীরা হাসপাতাল ড্যাশবোর্ড দেখেন।",
-    signUpTitle: "রোগীর অ্যাকাউন্ট খুলুন", signUpSub: "টোকেন বুক করুন, নিজের পালা লাইভ দেখুন, আর Gemini সহকারীকে জিজ্ঞাসা করুন।",
+    signUpTitle: "রোগীর অ্যাকাউন্ট খুলুন", signUpSub: "টোকেন বুক করুন, নিজের পালা লাইভ দেখুন, আর Mitra সহকারীকে জিজ্ঞাসা করুন।",
     noAccount: "নতুন?", haveAccount: "আগে থেকেই অ্যাকাউন্ট আছে?", wrong: "ইমেল বা পাসওয়ার্ড ভুল।",
     taken: "এই ইমেল ব্যবহার করা যাবে না। সাইন ইন করে দেখুন।", tooMany: "অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট অপেক্ষা করুন।",
     failed: "কিছু ভুল হয়েছে। আবার চেষ্টা করুন।", working: "অপেক্ষা করুন...", hello: "নমস্কার",
     book: "টোকেন বুক করুন", myTokens: "আমার টোকেন", none: "এখনও কোনো টোকেন নেই। উপরে বুক করুন।", open: "খুলুন",
-    ask: "অথবা Gemini সহকারীকে জিজ্ঞাসা করুন", askSub: "বাংলা, হিন্দি বা ইংরেজিতে বলুন বা লিখুন। সে বুক করে দেবে।",
+    ask: "অথবা Mitra সহকারীকে জিজ্ঞাসা করুন", askSub: "বাংলা, হিন্দি বা ইংরেজিতে বলুন বা লিখুন। সে বুক করে দেবে।",
     signOut: "সাইন আউট", dashboard: "আমার ড্যাশবোর্ড", hospital: "হাসপাতাল ড্যাশবোর্ড", pwHint: "অন্তত ৮টি অক্ষর",
     patient: "আমি রোগী", staff: "হাসপাতাল কর্মী", landTitle: "হাসপাতালের টোকেন, লাইন ছাড়াই।",
     landSub: "তিন ট্যাপে বুক করুন বা নিজের ভাষায় জিজ্ঞাসা করুন। নিজের পালা যেকোনো জায়গা থেকে লাইভ দেখুন।",
@@ -96,7 +96,7 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
             <span className="block">No more queues.</span>
             <span className="block text-signal">Just your token.</span>
           </p>
-          <p className="text-body text-board-muted">Bengali, Hindi and English. Booking first, Gemini when you want it.</p>
+          <p className="text-body text-board-muted">Bengali, Hindi and English. Booking first, Mitra when you want it.</p>
         </div>
         <div className="flex flex-col justify-center">
           <h1 className="font-display text-4xl font-bold leading-tight text-ink">{title}</h1>

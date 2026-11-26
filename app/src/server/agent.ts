@@ -221,7 +221,7 @@ function execute(name: ToolName, data: Record<string, unknown>, args: Record<str
       const code = issueOtp(visitor, input.phone);
       const last4 = input.phone.slice(-4);
       if (otpDemoMode()) {
-        // Demo: no SMS gateway, so the code shows in the "Gemini at work" panel (never sent to the model).
+        // Demo: no SMS gateway, so the page shows the code in the chat (never sent to the model).
         return ok(`Code for ••${last4} (demo, no SMS sent): ${code}`, { sentTo: `••${last4}`, demo: true, note: "Demo mode: no SMS is sent; the code is shown on the user's screen." });
       }
       void deliverOtp(input.phone, code);

@@ -70,6 +70,7 @@ export function TokenLive({ code }: { code: string }) {
       {token.status === "cancelled" ? <Banner tone="neutral">{t("statusCancelled")}</Banner> : null}
       {token.paused && (waiting || token.status === "serving") ? <Banner tone="warn">{t("paused")}</Banner> : null}
 
+      <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-12">
       <section aria-labelledby="token-code">
         <div className="ticket-shadow">
           <div className="animate-ticket-print text-ink">
@@ -118,16 +119,19 @@ export function TokenLive({ code }: { code: string }) {
         </p>
       </section>
 
-      {waiting && poll.updatedAt ? (
-        <LeavePlanner estWaitMin={token.estWaitMin} slotStart={token.slotStart} now={poll.updatedAt} />
+      {waiting ? (
+        <div className="[&>*:first-child]:mt-0 lg:pt-2">
+          {poll.updatedAt ? <LeavePlanner estWaitMin={token.estWaitMin} slotStart={token.slotStart} now={poll.updatedAt} /> : null}
+          <CancelToken code={token.code} onDone={poll.refresh} />
+        </div>
       ) : null}
-      {waiting ? <CancelToken code={token.code} onDone={poll.refresh} /> : null}
+      </div>
     </Shell>
   );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto w-full max-w-measure flex-1 px-4 py-8 lg:py-12">{children}</main>;
+  return <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 lg:px-8 lg:py-12">{children}</main>;
 }
 
 function Banner({ tone, children }: { tone: "accent" | "warn" | "danger" | "neutral"; children: React.ReactNode }) {
@@ -180,8 +184,15 @@ function LeavePlanner({ estWaitMin, slotStart, now }: { estWaitMin: number; slot
   );
 }
 
+const CONTACT_LABEL = {
+  en: "Mobile number or email you booked with",
+  hi: "बुकिंग वाला मोबाइल नंबर या ईमेल",
+  bn: "বুকিংয়ের মোবাইল নম্বর বা ইমেল",
+} as const;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -192,7 +203,8 @@ function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
   async function sendCode(clean: string) {
     setBusy(true);
     setError(null);
-    const res = await postJSON<OtpSendResponse>("/api/otp/send", { phone: clean });
+    const isEmail = clean.includes("@");
+    const res = await postJSON<OtpSendResponse>("/api/otp/send", isEmail ? { channel: "email", email: clean } : { channel: "sms", phone: clean });
     setBusy(false);
     if (!res.ok) {
       setError(t(errorKey(res.status)));
@@ -205,12 +217,15 @@ function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = phoneSchema.safeParse(phone);
+    // Booked with an email: the code goes there. Otherwise it's the mobile number.
+    const raw = phone.trim();
+    const parsed = raw.includes("@") ? (EMAIL_RE.test(raw) ? { success: true as const, data: raw.toLowerCase() } : { success: false as const }) : phoneSchema.safeParse(raw);
     if (!parsed.success) {
       setError(t("errPhone"));
       return;
     }
     const clean = parsed.data;
+    const contactBody = clean.includes("@") ? { email: clean } : { phone: clean };
     if (otpFor !== clean) {
       await sendCode(clean);
       return;
@@ -221,13 +236,13 @@ function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
     }
     setBusy(true);
     setError(null);
-    const check = await postJSON<unknown>("/api/otp/verify", { phone: clean, code: otp });
+    const check = await postJSON<unknown>("/api/otp/verify", { ...contactBody, code: otp });
     if (!check.ok) {
       setBusy(false);
       setError(check.status === 400 ? t("otpWrong") : t(errorKey(check.status)));
       return;
     }
-    const res = await postJSON<OkResponse>(`/api/token/${encodeURIComponent(code)}/cancel`, { phone: clean });
+    const res = await postJSON<OkResponse>(`/api/token/${encodeURIComponent(code)}/cancel`, contactBody);
     setBusy(false);
     if (!res.ok) {
       setError(res.status === 400 || res.status === 401 || res.status === 403 ? t("errPhone") : t(errorKey(res.status)));
@@ -241,14 +256,13 @@ function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
       <summary className="cursor-pointer text-base font-semibold text-ink">{t("cancelTitle")}</summary>
       <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-2">
         <label htmlFor="cancel-phone" className="text-base text-ink">
-          {t("phoneLabel")}
+          {CONTACT_LABEL[lang]}
         </label>
         <input
           id="cancel-phone"
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel-national"
-          maxLength={14}
+          type="text"
+          autoComplete="email"
+          maxLength={120}
           value={phone}
           onChange={(e) => {
             setPhone(e.target.value);
@@ -262,7 +276,7 @@ function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
         {otpFor ? (
           <>
             <label htmlFor="cancel-otp" className="mt-2 text-base text-ink">
-              {t("otpLabel")} (••{otpFor.slice(-4)})
+              {t("otpLabel")} ({otpFor.includes("@") ? `${otpFor.slice(0, 2)}•••@${otpFor.split("@")[1]}` : `••${otpFor.slice(-4)}`})
             </label>
             <input
               id="cancel-otp"

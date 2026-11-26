@@ -38,7 +38,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fontVars} h-full`}>
-      <body className="flex min-h-full flex-col pb-14 xl:pb-0">
+      <body className="flex min-h-full flex-col pb-14 md:pb-0">
         <LanguageProvider>
           <SiteHeader />
           <OfflineBanner />

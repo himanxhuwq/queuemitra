@@ -142,21 +142,32 @@ export const nameSchema = z.string().trim().min(2, "Name is too short").max(60, 
 
 export const slotsQuerySchema = z.object({ dept: deptIdSchema, date: dateSchema });
 
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address"));
+const oneContact = (v: { phone?: string; email?: string }) => Boolean(v.phone || v.email);
+
 export const bookInputSchema = z.object({
   name: nameSchema,
-  phone: phoneSchema,
+  phone: phoneSchema.optional(),
+  email: emailSchema.optional(),
   dept: deptIdSchema,
   slotStart: z.iso.datetime({ offset: true, message: "Pick a slot" }),
   forName: nameSchema.optional(),
-});
+}).refine(oneContact, { message: "Enter a mobile number or an email", path: ["phone"] });
 export type BookInput = z.input<typeof bookInputSchema>;
 
-export const cancelInputSchema = z.object({ phone: phoneSchema });
+export const cancelInputSchema = z.object({ phone: phoneSchema.optional(), email: emailSchema.optional() }).refine(oneContact, { message: "Enter a mobile number or an email", path: ["phone"] });
 
 // One-time code for the mobile number (see src/server/otp.ts).
-export const otpSendSchema = z.object({ phone: phoneSchema });
-export const otpVerifySchema = z.object({ phone: phoneSchema, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code") });
-export type OtpSendResponse = { sent: true; demoCode?: string };
+export const otpSendSchema = z
+  .object({
+    phone: phoneSchema.optional(),
+    channel: z.enum(["sms", "email"]).default("sms"),
+    email: emailSchema.optional(),
+  })
+  .refine((v) => (v.channel === "email" ? Boolean(v.email) : Boolean(v.phone)), { message: "Enter your email or mobile number", path: ["email"] });
+export const ttsSchema = z.object({ text: z.string().trim().min(1).max(600), lang: z.enum(["en", "hi", "bn"]).default("en") });
+export const otpVerifySchema = z.object({ phone: phoneSchema.optional(), email: emailSchema.optional(), code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code") }).refine(oneContact, { message: "Enter a mobile number or an email", path: ["phone"] });
+export type OtpSendResponse = { sent: true; channel: "sms" | "email"; demoCode?: string };
 export type OtpVerifyResponse = { verified: true };
 
 export const queueQuerySchema = z.object({ dept: deptIdSchema });
@@ -193,7 +204,6 @@ export type AuthMeResponse = { signedIn: false } | { signedIn: true; user: AuthU
 // GET /api/me/tokens (patient session only), newest first
 export type MyTokensResponse = { tokens: TokenView[] };
 
-export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address"));
 
 export const signupInputSchema = z.object({
   name: nameSchema,

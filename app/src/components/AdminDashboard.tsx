@@ -34,7 +34,7 @@ function ManageTokens({ onChange }: { onChange: () => void }) {
         <h2 id="manage" className="font-display text-2xl font-bold text-ink">
           Manage tokens and slot requests
         </h2>
-        <p role="status" className="text-base text-muted">{msg ?? "Every booking from the form, Gemini or reception appears here."}</p>
+        <p role="status" className="text-base text-muted">{msg ?? "Every booking from the form, Mitra or reception appears here."}</p>
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {data.departments.map((q) => {
@@ -74,7 +74,7 @@ function ManageTokens({ onChange }: { onChange: () => void }) {
                           {r.priority ? <span className="ml-2 rounded-full bg-danger-soft px-2 text-sm font-semibold text-danger">Priority</span> : null}
                         </span>
                         <span className="block text-sm text-muted">
-                          {r.serving ? "Being seen now" : timeFmt(r.slotStart)} · {r.source === "agent" ? "Gemini" : r.source === "walkin" ? "Walk-in" : "Form"} · ••{r.phoneLast4}
+                          {r.serving ? "Being seen now" : timeFmt(r.slotStart)} · {r.source === "agent" ? "Mitra" : r.source === "walkin" ? "Walk-in" : "Form"} · ••{r.phoneLast4}
                         </span>
                       </span>
                       <span className="flex gap-2">
@@ -191,14 +191,14 @@ export function AdminDashboard() {
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="gemini-usage" className="font-display text-2xl font-bold text-board-text">
-              Gemini assistant today
+              Mitra assistant today
             </h2>
             <p className="text-base text-board-muted">Every booking the assistant makes goes through these tool calls.</p>
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <GeminiStat label="Messages answered" value={s.gemini.messagesToday} />
             <GeminiStat label="Tool calls made" value={s.gemini.toolCallsToday} />
-            <GeminiStat label="Tokens booked by Gemini" value={s.gemini.bookingsViaAgent} />
+            <GeminiStat label="Tokens booked by Mitra" value={s.gemini.bookingsViaAgent} />
             <GeminiStat label="Emergencies sent to 112" value={s.gemini.emergencyRedirects} />
             <GeminiStat label="Fallback replies" value={s.gemini.fallbackReplies} />
           </div>
@@ -212,7 +212,7 @@ export function AdminDashboard() {
             <ul className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-base text-board-muted">
               <li>
                 <span className="mr-2 inline-block size-3 rounded-full bg-signal" />
-                Gemini assistant {s.bookingsBySource.agent}
+                Mitra assistant {s.bookingsBySource.agent}
               </li>
               <li>
                 <span className="mr-2 inline-block size-3 rounded-full bg-board-text" />

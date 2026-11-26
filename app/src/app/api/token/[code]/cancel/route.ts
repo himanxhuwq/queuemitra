@@ -10,8 +10,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/token/[code
     const { code } = await ctx.params;
     const tokenCode = parse(tokenCodeSchema, decodeURIComponent(code));
     const input = await readBody(request, cancelInputSchema);
-    requireVerifiedPhone(clientIp(request), input.phone);
-    cancelToken(tokenCode, input.phone);
+    const contact = (input.phone ?? input.email)!;
+    requireVerifiedPhone(clientIp(request), contact);
+    cancelToken(tokenCode, contact);
     return json({ ok: true });
   } catch (error) {
     return handleError(error, "cancel");

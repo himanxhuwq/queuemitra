@@ -6,7 +6,7 @@ import type { AgentAction, AgentResponse, TokenView } from "@/lib/contracts";
 import { deptLabel, SPEECH_LOCALE, type Lang } from "@/lib/i18n";
 import { postJSON } from "./api";
 import { errorKey, formatTime } from "./format";
-import { CheckIcon, CloseIcon, HourglassIcon, MicIcon, PhoneIcon, SendIcon, TicketIcon } from "./icons";
+import { CloseIcon, MicIcon, PhoneIcon, SendIcon, TicketIcon } from "./icons";
 import { useLang } from "./LanguageProvider";
 
 // ---------- Voice support (Chrome webkitSpeechRecognition + speechSynthesis) ----------
@@ -43,7 +43,7 @@ export function useVoiceSupported(): boolean {
   );
 }
 
-function speak(text: string, lang: Lang) {
+function browserSpeak(text: string, lang: Lang) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   synth.cancel();
@@ -53,6 +53,41 @@ function speak(text: string, lang: Lang) {
   if (voice) utter.voice = voice;
   utter.rate = 0.95;
   synth.speak(utter);
+}
+
+// ElevenLabs voice through /api/tts when the server has a key; otherwise the browser's own voice.
+let currentAudio: HTMLAudioElement | null = null;
+let speakSeq = 0;
+let elevenOff = false; // the server said it has no ElevenLabs key: stop asking
+
+function stopSpeaking() {
+  speakSeq += 1;
+  currentAudio?.pause();
+  currentAudio = null;
+  if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+}
+
+async function speak(text: string, lang: Lang) {
+  stopSpeaking();
+  const seq = speakSeq;
+  if (!elevenOff) {
+    try {
+      const res = await fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 600), lang }) });
+      if (res.status === 501) elevenOff = true;
+      if (res.ok) {
+        const url = URL.createObjectURL(await res.blob());
+        if (seq !== speakSeq) return URL.revokeObjectURL(url);
+        const audio = new Audio(url);
+        audio.onended = () => URL.revokeObjectURL(url);
+        currentAudio = audio;
+        await audio.play();
+        return;
+      }
+    } catch {
+      // fall back to the browser voice below
+    }
+  }
+  if (seq === speakSeq) browserSpeak(text, lang);
 }
 
 // ---------- Types ----------
@@ -67,18 +102,6 @@ type ChatMsg = {
 };
 
 type ActivityItem = AgentAction & { id: number; turn: number };
-
-const ISO_RE = /^\d{4}-\d{2}-\d{2}T/;
-
-function shortArgs(args: Record<string, unknown>, lang: Lang): string {
-  const parts = Object.values(args).map((v) => {
-    if (typeof v === "string") return ISO_RE.test(v) ? formatTime(v, lang) : v;
-    if (typeof v === "number" || typeof v === "boolean") return String(v);
-    return JSON.stringify(v);
-  });
-  const joined = parts.join(", ");
-  return joined.length > 64 ? `${joined.slice(0, 61)}...` : joined;
-}
 
 // ---------- The assistant board (home hero) ----------
 
@@ -132,11 +155,14 @@ export function AgentBoard({ onUseForm, stacked = false }: { onUseForm: () => vo
     if (res.ok) {
       const data = res.data;
       setMsgs((prev) => [...prev, { id: idRef.current++, role: "model", text: data.reply, token: data.token }]);
+      // Demo mode (no SMS gateway): show the phone code in the chat. It is never sent to the model.
+      const demo = data.actions?.find((a) => a.tool === "send_phone_code" && /demo/i.test(a.summary))?.summary.match(/(\d{6})\s*$/)?.[1];
+      if (demo) setMsgs((prev) => [...prev, { id: idRef.current++, role: "model", text: t("otpDemo", { code: demo }), local: true }]);
       if (data.actions?.length) {
         setActivity((prev) => [...prev, ...data.actions.map((a) => ({ ...a, id: idRef.current++, turn }))]);
       }
       if (data.emergency) setEmergency(true);
-      if ((viaVoice || readAloud) && voiceOk) speak(data.reply, lang);
+      if ((viaVoice || readAloud) && voiceOk) void speak(data.reply, lang);
       return;
     }
 
@@ -145,7 +171,7 @@ export function AgentBoard({ onUseForm, stacked = false }: { onUseForm: () => vo
     const fallback = res.status === 503 ? t("assistantOffline") : t(errorKey(res.status));
     const reply = typeof body.reply === "string" && body.reply ? body.reply : fallback;
     setMsgs((prev) => [...prev, { id: idRef.current++, role: "model", text: reply, offline: true, local: true }]);
-    if ((viaVoice || readAloud) && voiceOk) speak(reply, lang);
+    if ((viaVoice || readAloud) && voiceOk) void speak(reply, lang);
   }
 
   function toggleListening() {
@@ -155,7 +181,7 @@ export function AgentBoard({ onUseForm, stacked = false }: { onUseForm: () => vo
       recRef.current?.stop();
       return;
     }
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     setMicError(null);
     const rec = new Ctor();
     rec.lang = SPEECH_LOCALE[lang];
@@ -185,11 +211,11 @@ export function AgentBoard({ onUseForm, stacked = false }: { onUseForm: () => vo
   const chips = [t("suggestion1"), t("suggestion2"), t("suggestion3")];
 
   return (
-    <div className={stacked ? "grid gap-6" : "grid gap-6 lg:grid-cols-5"}>
+    <div className={stacked ? "flex flex-1 flex-col gap-6" : "grid gap-6 lg:grid-cols-5"}>
       {/* Board: conversation + input with the mic built in */}
       <section
         aria-label={t("agentTitle")}
-        className={`flex min-h-96 flex-col overflow-hidden rounded-ticket bg-surface text-ink ${stacked ? "border border-line lg:h-[34rem] lg:min-h-0" : "shadow-ticket lg:col-span-3"}`}
+        className={`flex min-h-96 flex-col overflow-hidden rounded-ticket bg-surface text-ink ${stacked ? "border border-line lg:min-h-[30rem] lg:flex-1" : "shadow-ticket lg:col-span-3"}`}
       >
         <div className={`flex items-center justify-between gap-4 border-b border-line px-6 ${stacked ? "py-3" : "py-4"}`}>
           <div>
@@ -203,7 +229,7 @@ export function AgentBoard({ onUseForm, stacked = false }: { onUseForm: () => vo
                 checked={readAloud}
                 onChange={(e) => {
                   setReadAloud(e.target.checked);
-                  if (!e.target.checked) window.speechSynthesis?.cancel();
+                  if (!e.target.checked) stopSpeaking();
                 }}
                 className="size-5 accent-accent"
               />
@@ -234,7 +260,7 @@ export function AgentBoard({ onUseForm, stacked = false }: { onUseForm: () => vo
           </div>
         ) : null}
 
-        <div ref={listRef} className={`max-h-96 min-h-48 flex-1 space-y-4 overflow-y-auto px-6 ${stacked ? "py-4 lg:max-h-none lg:min-h-0" : "py-6"}`} aria-live="polite">
+        <div ref={listRef} className={`max-h-96 min-h-48 flex-1 space-y-4 overflow-y-auto px-6 ${stacked ? "py-4 lg:h-0 lg:max-h-none lg:min-h-0" : "py-6"}`} aria-live="polite">
           <div className="flex justify-start">
             <p className="max-w-[88%] rounded-md bg-accent-soft px-4 py-2 text-body text-ink">{t("greeting")}</p>
           </div>
@@ -344,54 +370,6 @@ export function AgentBoard({ onUseForm, stacked = false }: { onUseForm: () => vo
         </form>
       </section>
 
-      {/* Gemini at work: one card per tool call */}
-      <section
-        aria-labelledby="gemini-work"
-        data-surface="dark"
-        className={`flex flex-col rounded-ticket border border-board-muted/30 ${stacked ? "bg-board p-5 text-board-text" : "p-6 lg:col-span-2"}`}
-      >
-        <div className="flex items-center justify-between gap-4">
-          <h2 id="gemini-work" className="font-mono text-base font-semibold text-signal">
-            {t("geminiAtWork")}
-          </h2>
-          <span className="tabular font-mono text-base text-board-muted">{t("stepsN", { n: activity.length })}</span>
-        </div>
-        {activity.length === 0 && !sending ? (
-          <p className={`${stacked ? "mt-3" : "mt-6"} text-body text-board-muted`}>{t("timelineEmpty")}</p>
-        ) : (
-          <ol ref={timelineRef} className="mt-6 max-h-96 space-y-4 overflow-y-auto" aria-live="polite">
-            {activity.map((a, i) => (
-              <li key={a.id} className="relative flex gap-4">
-                <span
-                  className={`grid size-10 shrink-0 place-items-center rounded-full border-2 ${
-                    a.ok ? "border-signal text-signal" : "border-danger-soft text-danger-soft"
-                  }`}
-                >
-                  {a.ok ? <CheckIcon className="size-5" /> : <CloseIcon className="size-5" />}
-                  <span className="sr-only">{a.ok ? t("stepOk") : t("stepFailed")}</span>
-                </span>
-                {i < activity.length - 1 || sending ? (
-                  <span aria-hidden="true" className="absolute top-10 left-5 h-full w-0.5 bg-board-muted/30" />
-                ) : null}
-                <div className="min-w-0 flex-1 rounded-md border border-board-muted/30 px-4 py-2">
-                  <code className="block font-mono text-base break-all text-board-text">
-                    {a.tool}({shortArgs(a.args ?? {}, lang)})
-                  </code>
-                  <p className="font-mono text-base text-board-muted">{a.summary}</p>
-                </div>
-              </li>
-            ))}
-            {sending ? (
-              <li className="flex gap-4">
-                <span className="qm-pulse grid size-10 shrink-0 place-items-center rounded-full border-2 border-board-muted text-board-muted">
-                  <HourglassIcon className="size-5" />
-                </span>
-                <p className="self-center font-mono text-base text-board-muted">{t("activityRunning")}</p>
-              </li>
-            ) : null}
-          </ol>
-        )}
-      </section>
     </div>
   );
 }

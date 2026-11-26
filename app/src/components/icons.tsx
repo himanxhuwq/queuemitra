@@ -126,3 +126,10 @@ export const RetryIcon = (p: IconProps) => (
     <path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4" />
   </Svg>
 );
+
+export const MailIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m3 7 9 6 9-6" />
+  </Svg>
+);

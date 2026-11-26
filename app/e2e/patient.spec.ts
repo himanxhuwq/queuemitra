@@ -2,25 +2,24 @@ import { test, expect, t, dept, randomPhone, openAgent, staffLogin } from "./hel
 
 test.describe("language", () => {
   test.use({ lang: null });
-  test("AC-01 fresh browser shows the chooser; Bengali sticks after reload", async ({ page }) => {
+  test("AC-01 fresh browser lands on home with language buttons; Bengali sticks after reload", async ({ page }) => {
     await page.goto("/");
+    await expect(page.locator('main a[href="/book"]')).toBeVisible();
     for (const n of [/বাংলা/, /हिंदी/, /English/]) await expect(page.getByRole("button", { name: n })).toBeVisible();
     await page.getByRole("button", { name: /বাংলা/ }).click();
-    await expect(page.locator('main a[href="/book"]')).toBeVisible();
     await page.reload();
     await expect(page.locator('main a[href="/book"]')).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "bn");
-    await expect(page.getByRole("button", { name: /English/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /বাংলা/ })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
 test("AC-02 switching to Hindi changes labels, html lang, token page and board", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /हिंदी/ }).click();
   await page.goto("/book");
-  await expect(page.getByRole("heading", { name: t("en", "step1Title") })).toBeVisible();
-  await page.getByLabel("Language").selectOption("hi");
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await expect(page.getByRole("heading", { name: t("hi", "step1Title") })).toBeVisible();
-  await expect(page.getByRole("heading", { name: t("hi", "departments") })).toBeVisible();
   await page.goto("/token/E-1");
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await expect(page.getByText(t("hi", "yourToken")).first()).toBeVisible();
@@ -35,7 +34,7 @@ test.describe("form booking", () => {
     const book = page.locator("#book");
     await book.getByRole("button", { name: new RegExp(dept("en", prefix).replace(/[()]/g, "\\$&")) }).click();
     await book.getByText(t("en", "tomorrow"), { exact: true }).click();
-    await book.getByRole("button", { pressed: false, disabled: false }).filter({ hasText: /left/ }).first().click();
+    await book.getByRole("button", { pressed: false, disabled: false, name: /left/ }).first().click();
     await expect(book.getByRole("heading", { name: t("en", "step3Title") })).toBeVisible();
     return book;
   }
@@ -198,7 +197,7 @@ test("AC-20 phone 98xxxx3210 never appears in full (token page, token JSON, staf
   const book = page.locator("#book");
   // today (General OPD is open till 21:00) so the token shows on today's staff list
   await book.getByRole("button", { name: /General OPD/ }).click();
-  const slot = book.getByRole("button", { pressed: false, disabled: false }).filter({ hasText: /left/ }).first();
+  const slot = book.getByRole("button", { pressed: false, disabled: false, name: /left/ }).first();
   await expect(slot, "needs a free slot today (run before 21:00)").toBeVisible();
   await slot.click();
   await book.getByLabel("Patient name").fill("Mask Sample");

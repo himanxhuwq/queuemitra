@@ -38,7 +38,8 @@ type Token = {
   deptId: string;
   day: string; // YYYY-MM-DD in IST
   name: string;
-  phone: string; // 10 digits, "" for walk-ins
+  phone: string; // 10 digits, "" for walk-ins and email bookings
+  email?: string; // set when the patient booked with an email instead of a mobile number
   forName?: string;
   slotStart: string; // ISO (UTC)
   status: TokenStatus;
@@ -98,6 +99,11 @@ function slotIso(day: string, minutes: number): string {
   const hh = String(Math.floor(minutes / 60)).padStart(2, "0");
   const mm = String(minutes % 60).padStart(2, "0");
   return new Date(`${day}T${hh}:${mm}:00+05:30`).toISOString();
+}
+
+export function maskEmail(email: string): string {
+  const [user = "", host = ""] = email.split("@");
+  return `${user.slice(0, 2)}•••@${host}`;
 }
 
 export function maskPhone(phone: string): string {
@@ -164,6 +170,7 @@ function createToken(
     day: string;
     name: string;
     phone: string;
+    email?: string;
     forName?: string;
     slotStart: string;
     source: TokenSource;
@@ -180,6 +187,7 @@ function createToken(
     day: input.day,
     name: input.name,
     phone: input.phone,
+    email: input.email,
     forName: input.forName,
     slotStart: input.slotStart,
     status: "waiting",
@@ -276,7 +284,7 @@ function toStaffRow(token: Token): StaffTokenRow {
     code: token.code,
     name: token.name,
     forName: token.forName,
-    phoneLast4: token.phone.slice(-4),
+    phoneLast4: token.phone ? token.phone.slice(-4) : token.email ? maskEmail(token.email) : "",
     status: token.status,
     priority: token.priority,
     source: token.source,
@@ -312,6 +320,7 @@ export function getSlots(deptId: string, date: string, now: number = Date.now())
 export type BookParams = {
   name: string;
   phone: string;
+  email?: string;
   deptId: string;
   slotStart: string;
   forName?: string;
@@ -333,13 +342,13 @@ export function bookToken(params: BookParams, now: number = Date.now()): TokenVi
 
   const existing = state.tokens.find(
     (t) =>
-      t.phone === params.phone &&
+      (params.phone ? t.phone === params.phone : Boolean(params.email) && t.email === params.email) &&
       t.deptId === dept.id &&
       t.day === day &&
       (t.status === "waiting" || t.status === "serving"),
   );
   if (existing) {
-    throw new QueueError(409, `This phone already has token ${existing.code} for ${dept.name} that day.`);
+    throw new QueueError(409, `This ${params.phone ? "phone" : "email"} already has token ${existing.code} for ${dept.name} that day.`);
   }
   if (tokensOnDay(state, dept.id, day) >= DAILY_CAP) {
     throw new QueueError(409, `${dept.name} is fully booked for that day. Please pick another day.`);
@@ -350,6 +359,7 @@ export function bookToken(params: BookParams, now: number = Date.now()): TokenVi
     day,
     name: params.name,
     phone: params.phone,
+    email: params.email,
     forName: params.forName,
     slotStart: start,
     source: params.source,
@@ -378,7 +388,7 @@ export function getTokenView(code: string): TokenView {
 export function cancelToken(code: string, phone: string, now: number = Date.now()): void {
   const state = getState();
   const token = state.tokens.find(
-    (t) => t.code === code && t.phone === phone && t.status === "waiting" && t.day >= istDate(now),
+    (t) => t.code === code && (t.phone === phone || (Boolean(t.email) && t.email === phone)) && t.status === "waiting" && t.day >= istDate(now),
   );
   // Same message for "no such code" and "wrong phone", so codes can't be probed.
   if (!token) throw new QueueError(404, "No active booking matches that token and phone number.");

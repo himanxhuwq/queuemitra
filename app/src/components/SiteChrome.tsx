@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useSyncExternalStore } from "react";
-import { LANGS, LANG_NAMES, type Lang } from "@/lib/i18n";
+import { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { useLang } from "./LanguageProvider";
 import { AccountLinks } from "./AuthScreens";
 import { PhoneIcon } from "./icons";
@@ -45,55 +44,55 @@ function ActiveNav({ className }: { className: string }) {
 }
 
 export function SiteHeader() {
-  const { t, lang, setLang } = useLang();
+  const { t } = useLang();
+  const ref = useRef<HTMLElement>(null);
+
+  // Dark pages slide under the floating header; they read its height from --qm-header-h.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--qm-header-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface">
+    <header ref={ref} className="pointer-events-none sticky top-0 z-30 pt-3">
+      <div className="mx-auto w-full max-w-7xl px-4 lg:px-8">
+      <div className="pointer-events-auto rounded-2xl border border-line bg-surface/90 shadow-[0_8px_30px_-12px_rgba(16,32,28,0.25)] backdrop-blur-md supports-[backdrop-filter]:bg-surface/80">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-ink"
       >
         {t("skipToContent")}
       </a>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4 lg:px-6">
-        <Link href="/" className="flex min-h-tap items-center gap-2 rounded-md font-display font-bold text-ink">
-          <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-accent text-sm font-bold text-white">
-            Q
-          </span>
-          <span className="hidden text-lg sm:inline">{t("appName")}</span>
+      <div className="flex h-16 items-center gap-2 px-3 sm:gap-4 sm:px-4 lg:px-5">
+        <Link href="/" className="flex min-h-tap shrink-0 items-center rounded-md font-display text-xl font-bold whitespace-nowrap text-ink">
+          Queue Mitra
         </Link>
         <Suspense fallback={<NavLinks pathname={null} className="hidden md:flex" />}>
           <ActiveNav className="hidden md:flex" />
         </Suspense>
-        <a
-          href="tel:112"
-          className="qm-transition ml-auto hidden min-h-tap items-center gap-2 whitespace-nowrap rounded-md bg-danger px-4 font-display text-lg font-bold text-white hover:opacity-90 xl:inline-flex"
-        >
-          <PhoneIcon />
-          {t("emergencyShort")}
-        </a>
-        <span className="ml-auto hidden sm:inline xl:ml-0">
+        <span className="ml-auto hidden sm:inline">
           <AccountLinks />
         </span>
-        <label className="ml-auto flex items-center gap-2 sm:ml-0">
-          <span className="sr-only">{t("language")}</span>
-          <select
-            value={lang}
-            onChange={(e) => setLang(e.target.value as Lang)}
-            className="min-h-tap w-24 rounded-md border-2 border-line-strong bg-surface px-2 text-base text-ink sm:w-auto"
-          >
-            {LANGS.map((l) => (
-              <option key={l} value={l} lang={l}>
-                {LANG_NAMES[l]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <a
+          href="tel:112"
+          className="qm-transition ml-auto inline-flex min-h-tap shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-danger px-3 font-display text-base font-bold text-white hover:opacity-90 sm:ml-0 sm:px-4 lg:text-lg"
+        >
+          <PhoneIcon />
+          <span className="hidden md:inline">{t("emergencyShort")}</span>
+          <span className="md:hidden">112</span>
+        </a>
       </div>
       <div className="border-t border-line px-2 md:hidden">
         <Suspense fallback={<NavLinks pathname={null} className="flex justify-between" />}>
           <ActiveNav className="flex justify-between" />
         </Suspense>
+      </div>
+      </div>
       </div>
     </header>
   );
@@ -106,7 +105,7 @@ export function EmergencyButton() {
     <a
       href="tel:112"
       aria-label={`${t("emergencyTop")} ${t("emergencyMain")}`}
-      className="qm-transition fixed inset-x-0 bottom-0 z-50 flex h-14 items-center justify-center gap-2 bg-danger px-4 text-white shadow-float hover:opacity-90 xl:hidden"
+      className="qm-transition fixed inset-x-0 bottom-0 z-50 flex h-14 items-center justify-center gap-2 bg-danger px-4 text-white shadow-float hover:opacity-90 md:hidden"
     >
       <PhoneIcon className="size-6 shrink-0" />
       <span className="flex flex-col font-display leading-tight sm:flex-row sm:gap-2">

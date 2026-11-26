@@ -32,8 +32,29 @@ function prune(map: Map<string, unknown>) {
   if (first !== undefined) map.delete(first);
 }
 
-export function otpDemoMode(): boolean {
-  return !process.env.SMS_WEBHOOK_URL;
+export type OtpChannel = "sms" | "email";
+
+export function otpDemoMode(channel: OtpChannel = "sms"): boolean {
+  return channel === "email" ? !process.env.RESEND_API_KEY : !process.env.SMS_WEBHOOK_URL;
+}
+
+/** Sends the code by email through Resend (RESEND_API_KEY + EMAIL_FROM). */
+export async function deliverEmailOtp(email: string, code: string): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return true;
+  const from = process.env.EMAIL_FROM || "QueueMitra <onboarding@resend.dev>";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: [email],
+      subject: `${code} is your QueueMitra code`,
+      text: `${code} is your QueueMitra booking code. It expires in 5 minutes. If you did not ask for it, you can ignore this email.`,
+    }),
+    signal: AbortSignal.timeout(8000),
+  }).catch(() => null);
+  return Boolean(res && res.ok);
 }
 
 /** Creates a code for this visitor and number (no delivery). Throws 429 inside the resend wait. */
@@ -64,10 +85,16 @@ export async function deliverOtp(phone: string, code: string): Promise<boolean> 
 }
 
 /** Creates and delivers a code. Returns the code only in demo mode. */
-export async function sendOtp(visitor: string, phone: string, now = Date.now()): Promise<{ demoCode?: string }> {
+export async function sendOtp(
+  visitor: string,
+  phone: string,
+  now = Date.now(),
+  via: { channel: OtpChannel; email?: string } = { channel: "sms" },
+): Promise<{ demoCode?: string }> {
   const code = issueOtp(visitor, phone, now);
-  if (otpDemoMode()) return { demoCode: code };
-  if (!(await deliverOtp(phone, code))) {
+  if (otpDemoMode(via.channel)) return { demoCode: code };
+  const ok = via.channel === "email" && via.email ? await deliverEmailOtp(via.email, code) : await deliverOtp(phone, code);
+  if (!ok) {
     state().pending.delete(id(visitor, phone));
     throw new QueueError(502, "We could not send the code. Please try again or ask at reception.");
   }

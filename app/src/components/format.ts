@@ -50,7 +50,7 @@ export type DayOption = { value: string; index: number; weekday: string; sub: st
 
 /** Today plus the next six days (the booking window in docs/api.md). Call only in the browser. */
 export function nextDays(lang: Lang, count = 7, now: Date = new Date()): DayOption[] {
-  const weekday = new Intl.DateTimeFormat(locale(lang), { weekday: "long", timeZone: TZ });
+  const weekday = new Intl.DateTimeFormat(locale(lang), { weekday: "short", timeZone: TZ });
   const short = new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "short", timeZone: TZ });
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(now.getTime() + i * 24 * 60 * 60 * 1000);
@@ -64,4 +64,9 @@ export function errorKey(status: number): "errNetwork" | "errFull" | "errTooMany
   if (status === 409) return "errFull";
   if (status === 429) return "errTooMany";
   return "errGeneric";
+}
+
+/** Hour of day (0-23) at the hospital, for grouping slots into morning / afternoon / evening. */
+export function hospitalHour(iso: string): number {
+  return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: TZ }).format(new Date(iso)));
 }

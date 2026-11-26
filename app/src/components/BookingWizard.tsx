@@ -5,11 +5,28 @@ import { useEffect, useRef, useState } from "react";
 import { nameSchema, phoneSchema, type BookResponse, type Department, type OtpSendResponse, type SlotsResponse } from "@/lib/contracts";
 import { deptLabel } from "@/lib/i18n";
 import { getJSON, postJSON } from "./api";
-import { errorKey, formatTime, nextDays } from "./format";
-import { BackIcon, ClockIcon, NextIcon, RetryIcon, TicketIcon } from "./icons";
+import { errorKey, formatTime, hospitalHour, nextDays } from "./format";
+import { BackIcon, ClockIcon, MailIcon, NextIcon, PhoneIcon, RetryIcon, TicketIcon } from "./icons";
 import { useLang } from "./LanguageProvider";
 
 type SlotsState = { key: string; slots: SlotsResponse["slots"]; error: string | null; fetchedAt: number };
+
+const PART_LABEL = {
+  en: { morning: "Morning", afternoon: "Afternoon", evening: "Evening", few: "Only 1–2 places left" },
+  hi: { morning: "सुबह", afternoon: "दोपहर", evening: "शाम", few: "सिर्फ़ 1–2 जगह बची हैं" },
+  bn: { morning: "সকাল", afternoon: "দুপুর", evening: "সন্ধ্যা", few: "মাত্র ১–২টি জায়গা খালি" },
+} as const;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const maskEmail = (e: string) => {
+  const [user = "", host = ""] = e.trim().split("@");
+  return `${user.slice(0, 2)}•••@${host}`;
+};
+const VIA_LABEL = {
+  en: { legend: "Get your code by", sms: "Text message", phone: "Phone", email: "Email", phoneForToken: "Mobile number (for your token)", sendEmail: "Send code to my email", emailLabel: "Email address", emailErr: "Enter a valid email address.", codeEmail: "6-digit code sent to your email" },
+  hi: { legend: "कोड कैसे पाएँ", sms: "SMS", phone: "फ़ोन", email: "ईमेल", phoneForToken: "मोबाइल नंबर (आपके टोकन के लिए)", sendEmail: "मेरे ईमेल पर कोड भेजें", emailLabel: "ईमेल पता", emailErr: "सही ईमेल पता लिखें।", codeEmail: "आपके ईमेल पर भेजा गया 6 अंकों का कोड" },
+  bn: { legend: "কোড কীভাবে পাবেন", sms: "SMS", phone: "ফোন", email: "ইমেল", phoneForToken: "মোবাইল নম্বর (আপনার টোকেনের জন্য)", sendEmail: "আমার ইমেলে কোড পাঠান", emailLabel: "ইমেল ঠিকানা", emailErr: "সঠিক ইমেল ঠিকানা লিখুন।", codeEmail: "আপনার ইমেলে পাঠানো 6 সংখ্যার কোড" },
+} as const;
 
 export function BookingWizard({ departments }: { departments: Department[] }) {
   const { t, lang } = useLang();
@@ -37,6 +54,11 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
   const [otpErr, setOtpErr] = useState<string | null>(null);
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [verifiedFor, setVerifiedFor] = useState<string | null>(null);
+  // Where the code goes: a text message to the mobile, or an email.
+  const [via, setVia] = useState<"sms" | "email">("sms");
+  const [email, setEmail] = useState("");
+  const [emailErr, setEmailErr] = useState(false);
+  const V = VIA_LABEL[lang];
 
   const [searching, setSearching] = useState(false);
   const [noneThisWeek, setNoneThisWeek] = useState(false);
@@ -121,7 +143,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
     e.preventDefault();
     if (!dept || !slot || sending) return;
     const nameOk = nameSchema.safeParse(name).success;
-    const phoneOk = phoneSchema.safeParse(phone).success;
+    const phoneOk = via === "email" || phoneSchema.safeParse(phone).success;
     const forOk = !forOther || nameSchema.safeParse(forName).success;
     const nextErrors = { name: !nameOk, phone: !phoneOk, forName: !forOk };
     setErrors(nextErrors);
@@ -130,7 +152,15 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
       document.getElementById(first)?.focus();
       return;
     }
-    const cleanPhone = phoneSchema.parse(phone);
+    const emailOk = via === "sms" || EMAIL_RE.test(email.trim());
+    setEmailErr(!emailOk);
+    if (!emailOk) {
+      document.getElementById("bk-email")?.focus();
+      return;
+    }
+    // The code goes to, and the booking is tied to, one contact: the mobile number or the email.
+    const cleanPhone = via === "email" ? email.trim().toLowerCase() : phoneSchema.parse(phone);
+    const contactBody = via === "email" ? { email: cleanPhone } : { phone: cleanPhone };
     setServerError(null);
     setOtpErr(null);
 
@@ -147,7 +177,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
         return;
       }
       setSending(true);
-      const check = await postJSON<unknown>("/api/otp/verify", { phone: cleanPhone, code: otp.trim() });
+      const check = await postJSON<unknown>("/api/otp/verify", { ...contactBody, code: otp.trim() });
       if (!check.ok) {
         setSending(false);
         setOtpErr(check.status === 400 ? t("otpWrong") : t(errorKey(check.status)));
@@ -160,7 +190,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
     setSending(true);
     const res = await postJSON<BookResponse>("/api/book", {
       name: name.trim(),
-      phone,
+      ...contactBody,
       dept: dept.id,
       slotStart: slot,
       ...(forOther ? { forName: forName.trim() } : {}),
@@ -181,7 +211,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
   async function sendCode(cleanPhone: string) {
     setSending(true);
     setOtpErr(null);
-    const res = await postJSON<OtpSendResponse>("/api/otp/send", { phone: cleanPhone });
+    const res = await postJSON<OtpSendResponse>("/api/otp/send", via === "email" ? { channel: "email", email: cleanPhone } : { channel: "sms", phone: cleanPhone });
     setSending(false);
     if (!res.ok) {
       setOtpErr(t(errorKey(res.status)));
@@ -202,7 +232,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
   const dayLabel = (i: number, weekday: string) => (i === 0 ? t("today") : i === 1 ? t("tomorrow") : weekday);
 
   return (
-    <section id="book" aria-labelledby="book-title" className="rounded-md border border-line bg-surface p-4 sm:p-6">
+    <section id="book" aria-labelledby="book-title" className="scroll-mt-28 rounded-md border border-line bg-surface p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4">
         <p className="sr-only">{t("stepOf", { n: step })}</p>
         <ol aria-hidden="true" className="flex items-center gap-2">
@@ -217,7 +247,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
           <button
             type="button"
             onClick={() => goTo((step - 1) as 1 | 2)}
-            className="qm-transition inline-flex h-tap-lg items-center gap-2 rounded-md border-2 border-accent bg-surface px-4 text-xl font-semibold text-accent-strong hover:bg-accent-soft active:translate-y-px"
+            className="qm-transition inline-flex min-h-tap items-center gap-1.5 rounded-md border-2 border-accent bg-surface px-3 text-base font-semibold text-accent-strong hover:bg-accent-soft active:translate-y-px"
           >
             <BackIcon />
             {t("back")}
@@ -278,11 +308,11 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
           ) : null}
           <fieldset className="min-w-0">
             <legend className="text-base font-semibold text-ink">{t("day")}</legend>
-            <div className="mt-2 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+            <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7">
               {days.map((d) => (
                 <label
                   key={d.value}
-                  className="qm-transition flex min-h-14 min-w-0 cursor-pointer flex-col sm:min-w-24 items-center justify-center rounded-md border-2 border-line px-4 py-2 text-center has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"
+                  className="qm-transition flex min-h-tap min-w-0 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-line px-1 py-1.5 text-center has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"
                 >
                   <input
                     type="radio"
@@ -297,8 +327,8 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                     }}
                     className="sr-only"
                   />
-                  <span className="text-base font-semibold text-ink">{dayLabel(d.index, d.weekday)}</span>
-                  <span className="text-sm text-muted">{d.sub}</span>
+                  <span className="w-full whitespace-nowrap text-[13px] leading-tight font-semibold tracking-tight text-ink">{dayLabel(d.index, d.weekday)}</span>
+                  <span className="text-xs text-muted">{d.sub}</span>
                 </label>
               ))}
             </div>
@@ -314,7 +344,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
             ) : !slotsReady ? (
               <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy="true" aria-label={t("loading")}>
                 {Array.from({ length: 8 }, (_, i) => (
-                  <div key={i} className="qm-skeleton h-16" />
+                  <div key={i} className="qm-skeleton h-10" />
                 ))}
               </div>
             ) : slotsReady.error ? (
@@ -344,27 +374,49 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                 ) : null}
               </div>
             ) : (
-                  <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
-                    {openSlots.map((s) => {
-                      const full = s.left <= 0;
+                  <div className="mt-2 space-y-4">
+                    {(
+                      [
+                        ["morning", (h: number) => h < 12],
+                        ["afternoon", (h: number) => h >= 12 && h < 17],
+                        ["evening", (h: number) => h >= 17],
+                      ] as const
+                    ).map(([part, inPart]) => {
+                      const group = openSlots.filter((s) => inPart(hospitalHour(s.start)));
+                      if (group.length === 0) return null;
                       return (
-                        <li key={s.start}>
-                          <button
-                            type="button"
-                            disabled={full}
-                            onClick={() => pickSlot(s.start)}
-                            aria-pressed={slot === s.start}
-                            className="qm-transition flex min-h-16 w-full flex-col items-center justify-center rounded-md border-2 border-line px-2 py-2 hover:border-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft"
-                          >
-                            <span className="tabular text-base font-semibold">{formatTime(s.start, lang)}</span>
-                            <span className={`text-sm ${full ? "text-muted" : "text-accent-strong"}`}>
-                              {full ? t("full") : t("leftN", { n: s.left })}
-                            </span>
-                          </button>
-                        </li>
+                        <div key={part}>
+                          <p className="mb-2 text-sm font-semibold text-muted">{PART_LABEL[lang][part]}</p>
+                          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-6">
+                            {group.map((s) => {
+                              const full = s.left <= 0;
+                              const few = !full && s.left <= 2;
+                              return (
+                                <li key={s.start}>
+                                  <button
+                                    type="button"
+                                    disabled={full}
+                                    onClick={() => pickSlot(s.start)}
+                                    aria-pressed={slot === s.start}
+                                    aria-label={`${formatTime(s.start, lang)}, ${full ? t("full") : t("leftN", { n: s.left })}`}
+                                    title={full ? t("full") : t("leftN", { n: s.left })}
+                                    className="qm-transition relative flex h-10 w-full items-center justify-center rounded-md border-2 border-line px-1 hover:border-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-muted disabled:line-through aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-white"
+                                  >
+                                    <span className="tabular text-sm font-semibold whitespace-nowrap">{formatTime(s.start, lang)}</span>
+                                    {few ? <span aria-hidden="true" className="absolute top-1 right-1 size-1.5 rounded-full bg-signal" /> : null}
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
                       );
                     })}
-                  </ul>
+                    <p className="flex items-center gap-2 text-xs text-muted">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
+                      {PART_LABEL[lang].few}
+                    </p>
+                  </div>
             )}
           </fieldset>
         </div>
@@ -394,6 +446,66 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
             ) : null}
           </div>
 
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-base font-semibold text-ink">{V.legend}</legend>
+            <div className="mt-2 grid w-full max-w-sm grid-cols-2 gap-1 rounded-lg border border-line bg-paper p-1">
+              {(["sms", "email"] as const).map((v) => (
+                <label
+                  key={v}
+                  className="qm-transition flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md text-base font-semibold text-muted hover:text-ink has-[:checked]:bg-surface has-[:checked]:text-accent-strong has-[:checked]:shadow-[0_1px_3px_rgba(16,32,28,0.15)] has-[:checked]:ring-1 has-[:checked]:ring-accent/30 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"
+                >
+                  <input
+                    type="radio"
+                    name="via"
+                    value={v}
+                    checked={via === v}
+                    onChange={() => {
+                      setVia(v);
+                      setOtpFor(null);
+                      setDemoCode(null);
+                      setOtpErr(null);
+                    }}
+                    className="sr-only"
+                  />
+                  {v === "sms" ? <PhoneIcon className="size-5 shrink-0" /> : <MailIcon className="size-5 shrink-0" />}
+                  {v === "sms" ? V.phone : V.email}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {via === "email" ? (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="bk-email" className="text-base font-semibold text-ink">
+                  {V.emailLabel}
+                </label>
+                <input
+                  id="bk-email"
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={email}
+                  maxLength={120}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setEmailErr(false);
+                    setOtpFor(null);
+                    setDemoCode(null);
+                  }}
+                  aria-invalid={emailErr || undefined}
+                  aria-describedby={emailErr ? "bk-email-err" : undefined}
+                  className="h-14 rounded-md border-2 border-line-strong px-4 text-lg text-ink aria-invalid:border-danger"
+                />
+                {emailErr ? (
+                  <p id="bk-email-err" className="text-base font-medium text-danger">
+                    {V.emailErr}
+                  </p>
+                ) : null}
+              </div>
+          ) : null}
+
+          {via === "sms" ? (
           <div className="flex flex-col gap-2">
             <label htmlFor="bk-phone" className="text-base font-semibold text-ink">
               {t("phoneLabel")}
@@ -425,11 +537,13 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
               </p>
             ) : null}
           </div>
+          ) : null}
+
 
           {otpFor && verifiedFor !== otpFor ? (
             <div className="flex flex-col gap-2 rounded-md border-2 border-accent/40 bg-accent-soft p-4">
               <label htmlFor="bk-otp" className="text-base font-semibold text-ink">
-                {t("otpLabel")} (••{otpFor.slice(-4)})
+                {via === "email" ? `${V.codeEmail} (${maskEmail(email)})` : `${t("otpLabel")} (••${otpFor.slice(-4)})`}
               </label>
               <input
                 id="bk-otp"
@@ -512,7 +626,9 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                 ? t("getToken")
                 : otpFor
                   ? t("otpVerifyBook")
-                  : t("otpSend")}
+                  : via === "email"
+                    ? V.sendEmail
+                    : t("otpSend")}
           </button>
           <p className="sr-only" aria-live="polite">
             {sending ? t("sending") : ""}

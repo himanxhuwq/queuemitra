@@ -1,12 +1,6 @@
-import type { Metadata } from "next";
-import { AdminDashboard } from "@/components/AdminDashboard";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Admin dashboard",
-  description: "Live queue and Gemini assistant numbers for hospital administrators. Staff PIN required.",
-  robots: { index: false, follow: false },
-};
-
+// The admin dashboard lives behind the hospital login at /hospital.
 export default function Page() {
-  return <AdminDashboard />;
+  redirect("/hospital");
 }

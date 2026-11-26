@@ -4,7 +4,7 @@ import { HospitalGate } from "@/components/AuthScreens";
 
 export const metadata: Metadata = {
   title: "Hospital dashboard",
-  description: "Manage tokens and slot requests, live queue numbers and Gemini assistant usage.",
+  description: "Manage tokens and slot requests, live queue numbers and Mitra assistant usage.",
   robots: { index: false, follow: false },
 };
 
