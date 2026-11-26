@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import type { StaffSignedOutResponse } from "@/lib/contracts";
 import { handleError, json, rateLimit } from "@/server/http";
-import { isValidSession, sessionIdFrom } from "@/server/staff-session";
+import { isStaff } from "@/server/staff-session";
 import { staffOverview } from "@/server/store";
 
 // Answers 200 { signedIn: false } without a session, so the signed-out staff page logs no error.
@@ -10,7 +10,7 @@ export async function GET(request: Request): Promise<Response> {
   await connection(); // always live, never prerendered
   try {
     rateLimit(request, "staff");
-    if (!isValidSession(sessionIdFrom(request))) {
+    if (!isStaff(request)) {
       const signedOut: StaffSignedOutResponse = { signedIn: false };
       return json(signedOut);
     }

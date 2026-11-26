@@ -1,6 +1,7 @@
 // Staff PIN login. The session is a random id in an httpOnly, SameSite=Strict cookie,
 // kept in server memory for 8 hours. Restarting the server logs everyone out.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { currentUser } from "@/server/auth";
 import { readCookie } from "@/server/device";
 import { QueueError } from "@/server/store";
 
@@ -65,9 +66,14 @@ export function sessionIdFrom(request: Request): string | undefined {
   return readCookie(request, STAFF_COOKIE);
 }
 
+/** Staff = a PIN session, or a signed-in hospital account. */
+export function isStaff(request: Request): boolean {
+  return isValidSession(sessionIdFrom(request)) || currentUser(request)?.role === "hospital";
+}
+
 /** Every staff route calls this first. */
 export function requireStaff(request: Request): void {
-  if (!isValidSession(sessionIdFrom(request))) {
+  if (!isStaff(request)) {
     throw new QueueError(401, "Please log in with the staff PIN.");
   }
 }

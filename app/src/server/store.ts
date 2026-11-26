@@ -46,6 +46,7 @@ type Token = {
   source: TokenSource;
   createdAt: string;
   seq: number; // global creation order, breaks ties
+  userId?: string; // the signed-in patient who booked, if any
 };
 
 type State = {
@@ -158,7 +159,17 @@ function seed(now: number, withSampleTokens = true): State {
 
 function createToken(
   state: State,
-  input: { dept: Dept; day: string; name: string; phone: string; forName?: string; slotStart: string; source: TokenSource; now: number },
+  input: {
+    dept: Dept;
+    day: string;
+    name: string;
+    phone: string;
+    forName?: string;
+    slotStart: string;
+    source: TokenSource;
+    now: number;
+    userId?: string;
+  },
 ): Token {
   const number = (state.counters.get(input.dept.id) ?? 0) + 1;
   state.counters.set(input.dept.id, number);
@@ -176,6 +187,7 @@ function createToken(
     source: input.source,
     createdAt: new Date(input.now).toISOString(),
     seq: state.seq,
+    userId: input.userId,
   };
   state.tokens.push(token);
   state.updatedAt = input.now;
@@ -304,6 +316,7 @@ export type BookParams = {
   slotStart: string;
   forName?: string;
   source: TokenSource;
+  userId?: string;
 };
 
 export function bookToken(params: BookParams, now: number = Date.now()): TokenView {
@@ -341,8 +354,18 @@ export function bookToken(params: BookParams, now: number = Date.now()): TokenVi
     slotStart: start,
     source: params.source,
     now,
+    userId: params.userId,
   });
   return toView(state, token);
+}
+
+/** A patient's own tokens, newest first. */
+export function tokensForUser(userId: string): TokenView[] {
+  const state = getState();
+  return state.tokens
+    .filter((t) => t.userId === userId)
+    .sort((a, b) => b.seq - a.seq)
+    .map((t) => toView(state, t));
 }
 
 export function getTokenView(code: string): TokenView {

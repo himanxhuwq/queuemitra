@@ -149,7 +149,7 @@ function isToolName(name: string): name is ToolName {
 }
 
 /** Validates the model's arguments with zod, then runs the same store function the public routes use. */
-export function runTool(call: FunctionCall): ToolOutcome {
+export function runTool(call: FunctionCall, userId?: string): ToolOutcome {
   const name = call.name ?? "";
   const rawArgs = (call.args ?? {}) as Record<string, unknown>;
   const args = maskedArgs(rawArgs);
@@ -163,14 +163,14 @@ export function runTool(call: FunctionCall): ToolOutcome {
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid details");
 
   try {
-    return execute(name, parsed.data, args);
+    return execute(name, parsed.data, args, userId);
   } catch (error) {
     if (error instanceof QueueError) return fail(error.message);
     throw error;
   }
 }
 
-function execute(name: ToolName, data: Record<string, unknown>, args: Record<string, unknown>): ToolOutcome {
+function execute(name: ToolName, data: Record<string, unknown>, args: Record<string, unknown>, userId?: string): ToolOutcome {
   const ok = (summary: string, response: Record<string, unknown>, token?: TokenView): ToolOutcome => ({
     action: { tool: name, args, ok: true, summary },
     response: { ok: true, ...response },
@@ -190,7 +190,7 @@ function execute(name: ToolName, data: Record<string, unknown>, args: Record<str
     }
     case "book_appointment": {
       const input = data as z.output<typeof TOOL_ARGS.book_appointment>;
-      const token = bookToken({ ...input, deptId: input.dept, source: "agent" });
+      const token = bookToken({ ...input, deptId: input.dept, source: "agent", userId });
       return ok(`Booked ${token.code} for ${token.deptName} at ${istClock(token.slotStart)}`, { token }, token);
     }
     case "get_queue_status": {
@@ -267,7 +267,7 @@ export function emergencyResult(input: AgentInputData): AgentResult | null {
  * Order: emergency words first (works offline), then offline, then the global Gemini cap and the
  * busy limiter, then Gemini.
  */
-export async function handleAgent(input: AgentInputData, generate: Generate | null): Promise<AgentResult> {
+export async function handleAgent(input: AgentInputData, generate: Generate | null, userId?: string): Promise<AgentResult> {
   const emergency = emergencyResult(input);
   if (emergency) return emergency;
 
@@ -278,13 +278,19 @@ export async function handleAgent(input: AgentInputData, generate: Generate | nu
   const release = await acquireGeminiSlot();
   if (!release) return fixed(429, BUSY[lang]);
   try {
-    return await converse(input.messages, input.lang ?? lang, lang, generate);
+    return await converse(input.messages, input.lang ?? lang, lang, generate, userId);
   } finally {
     release();
   }
 }
 
-async function converse(messages: AgentMessage[], uiLang: AgentLang, replyLang: AgentLang, generate: Generate): Promise<AgentResult> {
+async function converse(
+  messages: AgentMessage[],
+  uiLang: AgentLang,
+  replyLang: AgentLang,
+  generate: Generate,
+  userId?: string,
+): Promise<AgentResult> {
   const firstUser = messages.findIndex((m) => m.role === "user"); // Gemini wants the user to speak first
   const contents: Content[] = messages.slice(firstUser).map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
   const system = systemInstruction(uiLang);
@@ -306,7 +312,7 @@ async function converse(messages: AgentMessage[], uiLang: AgentLang, replyLang: 
         if (index >= MAX_CALLS_PER_ROUND) {
           return { functionResponse: { id: call.id, name: call.name, response: { ok: false, error: "Too many tools at once" } } };
         }
-        const outcome = runTool(call);
+        const outcome = runTool(call, userId);
         countAgent("toolCallsToday");
         if (outcome.action.tool === "book_appointment" && outcome.action.ok) countAgent("bookingsViaAgent");
         actions.push(outcome.action);

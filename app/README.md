@@ -20,6 +20,8 @@ Production: `npm run build && npm start`. Checks: `npm run typecheck`, `npm run 
 |---|---|---|
 | `GEMINI_API_KEY` | Turns the assistant on. Get one free at Google AI Studio. | empty: the assistant says "offline", everything else works |
 | `GEMINI_MODEL` | Which Gemini model the assistant uses | `gemini-3.5-flash-lite` |
+| `HOSPITAL_ADMIN_EMAIL` | Email of the one hospital admin account (sign in at the login page) | `admin@samplecity.hospital` (demo only) |
+| `HOSPITAL_ADMIN_PASSWORD` | Its password | `Admin@2026` (demo only). **Change both on any public deploy**: these defaults are printed here. |
 | `STAFF_PIN` | PIN for the staff screen at `/staff` | `4321` (demo only). **Set your own on any public deploy**: this default is printed here. |
 
 ## How the backend works
@@ -38,6 +40,12 @@ Production: `npm run build && npm start`. Checks: `npm run typecheck`, `npm run 
 - **Staff screen.** The PIN is checked on the server and swapped for a random session in an
   httpOnly, SameSite=Strict cookie (8 hours). Every staff action checks that cookie first; without
   it the answer is 401. The overview answers `{ signedIn: false }` (no names, no queues) instead.
+- **Accounts.** Patients sign up with name, email and password (sign-up only ever creates patients) and
+  see their own tokens. The one hospital account comes from the env settings above and opens every staff
+  screen without the PIN. Passwords are hashed with scrypt and a random salt. Sessions are a random id in
+  an httpOnly, SameSite=Lax cookie (`qm_session`, 8 hours). A wrong email and a wrong password get the same
+  message; sign-in is limited to 5 tries a minute per visitor, and 30 wrong tries in 5 minutes from
+  anyone pause sign-in for 5 minutes. Accounts live in memory, so they are wiped on restart.
 - **Privacy.** Patients see only their token (no name, no phone). Staff see names and the last 4
   digits of the phone. A full phone number never leaves the server, including in assistant replies.
 - **Every input is checked** with zod (`src/lib/contracts.ts`), with tight length limits, and request

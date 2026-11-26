@@ -1,4 +1,5 @@
 import { bookInputSchema } from "@/lib/contracts";
+import { patientId } from "@/server/auth";
 import { globalRateLimit, handleError, json, rateLimit, readBody } from "@/server/http";
 import { bookToken } from "@/server/store";
 
@@ -14,6 +15,7 @@ export async function POST(request: Request): Promise<Response> {
       slotStart: input.slotStart,
       forName: input.forName,
       source: "form",
+      userId: patientId(request),
     });
     return json({ token });
   } catch (error) {

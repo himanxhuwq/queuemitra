@@ -1,6 +1,7 @@
 import { agentInputSchema, type AgentLang } from "@/lib/contracts";
 import { emergencyResult, handleAgent } from "@/server/agent";
 import { countAgent } from "@/server/agent-stats";
+import { patientId } from "@/server/auth";
 import { OFFLINE, SLOW_DOWN } from "@/server/agent-text";
 import { geminiFromEnv } from "@/server/gemini";
 import { clientIp, json, readBody } from "@/server/http";
@@ -23,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
       countAgent("fallbackReplies");
       return json({ error: SLOW_DOWN[lang], reply: SLOW_DOWN[lang], actions: [] }, 429);
     }
-    const result = await handleAgent(input, geminiFromEnv());
+    const result = await handleAgent(input, geminiFromEnv(), patientId(request));
     if (result.status !== 200) countAgent("fallbackReplies");
     if ("emergency" in result.body && result.body.emergency) countAgent("emergencyRedirects");
     return json(result.body, result.status);

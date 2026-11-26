@@ -18,6 +18,9 @@ export const LIMITS = {
   cancel: 10,
   cancelGlobal: 60, // all visitors together
   staffLogin: 5,
+  login: 5,
+  signup: 5,
+  signupGlobal: 30, // all visitors together
   staff: 120,
   read: 300,
 } as const;
