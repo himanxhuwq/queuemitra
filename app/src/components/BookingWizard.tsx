@@ -6,7 +6,7 @@ import { nameSchema, phoneSchema, type BookResponse, type Department, type Slots
 import { deptLabel } from "@/lib/i18n";
 import { getJSON, postJSON } from "./api";
 import { errorKey, formatTime, nextDays } from "./format";
-import { BackIcon, ClockIcon, RetryIcon, TicketIcon } from "./icons";
+import { BackIcon, ClockIcon, NextIcon, RetryIcon, TicketIcon } from "./icons";
 import { useLang } from "./LanguageProvider";
 
 type SlotsState = { key: string; slots: SlotsResponse["slots"]; error: string | null; fetchedAt: number };
@@ -32,7 +32,16 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
+  const [searching, setSearching] = useState(false);
+  const [noneThisWeek, setNoneThisWeek] = useState(false);
+  // Opens on the first day with free times: true until the patient picks a day themselves.
+  const autoDayRef = useRef(true);
+
   const slotsKey = dept ? `${dept.id}|${date}|${reload}` : null;
+  const findNextFreeRef = useRef<(fromDate: string) => Promise<void>>(async () => {});
+  useEffect(() => {
+    findNextFreeRef.current = findNextFree;
+  });
   const slotsReady = slotsState && slotsState.key === slotsKey ? slotsState : null;
 
   useEffect(() => {
@@ -40,17 +49,45 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
     let alive = true;
     getJSON<SlotsResponse>(`/api/slots?dept=${encodeURIComponent(dept.id)}&date=${date}`).then((res) => {
       if (!alive) return;
+      const fetchedAt = Date.now();
       setSlotsState({
         key: slotsKey,
         slots: res.ok ? res.data.slots : [],
         error: res.ok ? null : t(errorKey(res.status)),
-        fetchedAt: Date.now(),
+        fetchedAt,
       });
+      if (res.ok && autoDayRef.current && !hasFree(res.data.slots, fetchedAt)) {
+        autoDayRef.current = false;
+        void findNextFreeRef.current(date);
+      }
     });
     return () => {
       alive = false;
     };
   }, [dept, date, slotsKey, t]);
+
+  function hasFree(slots: SlotsResponse["slots"], now: number) {
+    return slots.some((s) => s.left > 0 && new Date(s.start).getTime() > now);
+  }
+
+  /** Steps forward through the booking window and lands on the first day with a free time. */
+  async function findNextFree(fromDate: string) {
+    if (!dept) return;
+    setSearching(true);
+    setNoneThisWeek(false);
+    const start = days.findIndex((d) => d.value === fromDate);
+    for (let i = start + 1; i < days.length; i++) {
+      const res = await getJSON<SlotsResponse>(`/api/slots?dept=${encodeURIComponent(dept.id)}&date=${days[i].value}`);
+      if (res.ok && hasFree(res.data.slots, Date.now())) {
+        setSearching(false);
+        setDate(days[i].value);
+        setSlot(null);
+        return;
+      }
+    }
+    setSearching(false);
+    setNoneThisWeek(true);
+  }
 
   function goTo(next: 1 | 2 | 3) {
     setStep(next);
@@ -61,6 +98,11 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
   function pickDept(d: Department) {
     setDept(d);
     setSlot(null);
+    setNoneThisWeek(false);
+    if (d.id !== dept?.id) {
+      autoDayRef.current = true;
+      setDate(days[0].value);
+    }
     goTo(2);
   }
 
@@ -187,13 +229,13 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
           {dept?.paused ? (
             <p className="rounded-md border border-signal bg-signal-soft px-4 py-2 text-base font-medium text-ink">{t("doctorBusy")}</p>
           ) : null}
-          <fieldset>
+          <fieldset className="min-w-0">
             <legend className="text-base font-semibold text-ink">{t("day")}</legend>
-            <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
+            <div className="mt-2 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
               {days.map((d) => (
                 <label
                   key={d.value}
-                  className="qm-transition flex min-h-14 min-w-24 shrink-0 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-line px-4 py-2 text-center has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"
+                  className="qm-transition flex min-h-14 min-w-0 cursor-pointer flex-col sm:min-w-24 items-center justify-center rounded-md border-2 border-line px-4 py-2 text-center has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"
                 >
                   <input
                     type="radio"
@@ -201,6 +243,8 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                     value={d.value}
                     checked={date === d.value}
                     onChange={() => {
+                      autoDayRef.current = false;
+                      setNoneThisWeek(false);
                       setDate(d.value);
                       setSlot(null);
                     }}
@@ -213,9 +257,14 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
             </div>
           </fieldset>
 
-          <fieldset>
+          <fieldset className="min-w-0">
             <legend className="text-base font-semibold text-ink">{t("time")}</legend>
-            {!slotsReady ? (
+            {searching ? (
+              <p role="status" className="mt-2 flex items-center gap-2 rounded-md bg-paper px-4 py-4 text-base text-muted">
+                <ClockIcon className="size-6 qm-pulse" />
+                {t("searching")}
+              </p>
+            ) : !slotsReady ? (
               <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy="true" aria-label={t("loading")}>
                 {Array.from({ length: 8 }, (_, i) => (
                   <div key={i} className="qm-skeleton h-16" />
@@ -234,7 +283,19 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                 </button>
               </div>
             ) : noOpenSlots ? (
-              <p className="mt-2 rounded-md bg-paper px-4 py-4 text-base text-muted">{t("noSlots")}</p>
+              <div className="mt-2 rounded-md bg-paper px-4 py-4">
+                <p className="text-base text-ink">{noneThisWeek ? t("noSlotsWeek") : t("noSlots")}</p>
+                {!noneThisWeek && days.findIndex((d) => d.value === date) < days.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => void findNextFree(date)}
+                    className="qm-transition mt-4 inline-flex h-tap-lg items-center gap-2 rounded-md bg-accent px-6 text-xl font-semibold text-white hover:bg-accent-strong active:translate-y-px"
+                  >
+                    <NextIcon />
+                    {t("nextFreeDay")}
+                  </button>
+                ) : null}
+              </div>
             ) : (
                   <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
                     {openSlots.map((s) => {
