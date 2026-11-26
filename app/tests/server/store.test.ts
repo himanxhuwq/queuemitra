@@ -36,7 +36,7 @@ describe("booking", () => {
   it("issues the first ENT token of the day with no one ahead", () => {
     const token = book("9876543210", "09:00");
     expect(token).toMatchObject({ code: "E-1", deptName: "ENT", status: "waiting", position: 0, estWaitMin: 0, nearTurn: true });
-    expect(getTokenView("E-1", NOW).code).toBe("E-1");
+    expect(getTokenView("E-1").code).toBe("E-1");
   });
 
   it("never puts the phone number in the token view", () => {
@@ -54,9 +54,9 @@ describe("booking", () => {
     book("9876543210", "09:00");
     expectError(() => book("9876543210", "10:00"), 409);
     expect(book("9876543210", "10:00", "2026-11-26", "EYE").code).toBe("Y-1"); // another department is fine
-    expect(book("9876543210", "10:00", "2026-11-27").code).toBe("E-1"); // another day is fine
+    expect(book("9876543210", "10:00", "2026-11-27").code).toBe("E-2"); // another day is fine
     cancelToken("E-1", "9876543210", NOW);
-    expect(book("9876543210", "10:00").code).toBe("E-2"); // after cancelling, booking again works
+    expect(book("9876543210", "10:00").code).toBe("E-3"); // after cancelling, booking again works
   });
 
   it("rejects off-grid times, closed hours and dates outside the next 7 days", () => {
@@ -77,7 +77,7 @@ describe("booking", () => {
     expectError(() => cancelToken("E-1", "9123456789", NOW), 404);
     expectError(() => cancelToken("E-99", "9876543210", NOW), 404);
     cancelToken("E-1", "9876543210", NOW);
-    expect(getTokenView("E-1", NOW).status).toBe("cancelled");
+    expect(getTokenView("E-1").status).toBe("cancelled");
   });
 });
 
@@ -89,15 +89,25 @@ describe("queue order", () => {
     expect(togglePriority("E-3", NOW)).toBe(true);
 
     expect(callNext("ENT", NOW)).toBe("E-3");
-    expect(getTokenView("E-1", NOW)).toMatchObject({ position: 1, estWaitMin: 6 });
-    expect(getTokenView("E-2", NOW)).toMatchObject({ position: 2, estWaitMin: 12 });
+    expect(getTokenView("E-1")).toMatchObject({ position: 1, estWaitMin: 6 });
+    expect(getTokenView("E-2")).toMatchObject({ position: 2, estWaitMin: 12 });
 
     expect(callNext("ENT", NOW)).toBe("E-1");
-    expect(getTokenView("E-3", NOW).status).toBe("done");
+    expect(getTokenView("E-3").status).toBe("done");
     expect(getQueue("ENT", NOW)).toMatchObject({ nowServing: "E-1", next: ["E-2"], waiting: 1 });
   });
 
   it("returns null when nobody is waiting", () => {
     expect(callNext("ENT", NOW)).toBeNull();
+  });
+});
+
+describe("slot dates", () => {
+  it("shows exactly the day and time booked, even when the code was used on another day", () => {
+    book("9000000001", "09:00"); // today's first ENT token
+    const booked = book("9876543210", "10:15", "2026-11-27");
+    const shown = getTokenView(booked.code);
+    expect(shown.slotStart).toBe(slot("10:15", "2026-11-27"));
+    expect(shown.slotStart).toBe("2026-11-27T04:45:00.000Z"); // 10:15 in India
   });
 });

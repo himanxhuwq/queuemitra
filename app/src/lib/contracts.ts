@@ -99,7 +99,9 @@ export type StaffDeptQueue = {
   doneCount: number;
   skippedCount: number;
 };
-export type StaffOverviewResponse = { departments: StaffDeptQueue[]; updatedAt: string };
+export type StaffOverviewResponse = { signedIn: true; departments: StaffDeptQueue[]; updatedAt: string };
+// GET /api/staff/overview answers 200 with this when there is no staff session (no console error).
+export type StaffSignedOutResponse = { signedIn: false };
 export type StaffNextResponse = { ok: true; nowServing: string | null };
 export type StaffPriorityResponse = { ok: true; priority: boolean }; // priority toggles on/off
 

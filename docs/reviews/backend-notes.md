@@ -8,8 +8,11 @@
 - `POST /api/staff/priority` toggles priority and returns `{ ok: true, priority }` (type `StaffPriorityResponse`).
 - `GET /api/staff/overview` shape was not in api.md; defined as `StaffOverviewResponse` in contracts.ts.
 - Extra statuses: 413 (body over 16 KB) and 415 (not JSON); 500 with a reference id for unexpected errors.
-- Token numbers restart per department per day (by slot day). A code can repeat across days, so
-  `/api/token/[code]` returns today's token first, then the soonest upcoming one. Staff actions touch today only.
+- Token numbers count up per department and never repeat while the server runs (api.md said "per department
+  per day"; per-day numbering let a booking for tomorrow reuse today's `E-1`, and its token page then showed
+  today's slot: the 🔴 slot-date bug). The 300/day cap still counts per department per day.
+- `GET /api/staff/overview` without a session answers 200 `{ signedIn: false }` (no data) so the signed-out
+  staff page logs no console error; every staff action still answers 401.
 - "People before you" counts the patient being served plus everyone waiting ahead.
 - Spec assumption 5 (docs/spec.md) lists assumed rate limits (agent 10/min etc.). The real values are
   in app/README.md: agent 8/min, book 10/min, cancel 10/min, staff login 5/min, staff actions 120/min,

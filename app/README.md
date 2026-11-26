@@ -30,13 +30,14 @@ Production: `npm run build && npm start`. Checks: `npm run typecheck`, `npm run 
   No database is needed for the demo.
 - **Booking rules are checked on the server.** A slot holds at most 4 patients. One phone number can
   hold only one active token per department per day. A department issues at most 300 tokens a day.
-  Token numbers start again at 1 every day for each department (`E-1`, `E-2`, …).
+  Token numbers count up per department (`E-1`, `E-2`, …) and never repeat while the server runs,
+  so a code always points to one booking.
 - **The queue order** is: priority patients first, then by slot time, then by booking order.
   "People before you" counts everyone waiting ahead plus the patient being seen.
   The wait is people before you × the department's average minutes per patient.
 - **Staff screen.** The PIN is checked on the server and swapped for a random session in an
-  httpOnly, SameSite=Strict cookie (8 hours). Every staff route checks that cookie first; without
-  it the answer is 401.
+  httpOnly, SameSite=Strict cookie (8 hours). Every staff action checks that cookie first; without
+  it the answer is 401. The overview answers `{ signedIn: false }` (no names, no queues) instead.
 - **Privacy.** Patients see only their token (no name, no phone). Staff see names and the last 4
   digits of the phone. A full phone number never leaves the server, including in assistant replies.
 - **Every input is checked** with zod (`src/lib/contracts.ts`), with tight length limits, and request

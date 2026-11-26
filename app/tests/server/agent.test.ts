@@ -83,7 +83,7 @@ describe("agent tools", () => {
     const staffAction = runTool({ name: "call_next", args: { dept: "ENT" } });
     expect(badPhone.action.ok).toBe(false);
     expect(staffAction.action).toMatchObject({ ok: false, summary: "Not an assistant tool" });
-    expect(() => getTokenView("E-1", NOW)).toThrow(); // nothing was booked
+    expect(() => getTokenView("E-1")).toThrow(); // nothing was booked
   });
 
   it("stops after 4 tool rounds and forces a spoken answer", async () => {

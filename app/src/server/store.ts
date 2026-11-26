@@ -50,7 +50,7 @@ type Token = {
 type State = {
   departments: Dept[];
   tokens: Token[];
-  counters: Map<string, number>; // `${deptId}|${day}` -> last token number
+  counters: Map<string, number>; // deptId -> last token number (codes never repeat while the server runs)
   seq: number;
   updatedAt: number;
 };
@@ -159,9 +159,8 @@ function createToken(
   state: State,
   input: { dept: Dept; day: string; name: string; phone: string; forName?: string; slotStart: string; source: TokenSource; now: number },
 ): Token {
-  const counterKey = `${input.dept.id}|${input.day}`;
-  const number = (state.counters.get(counterKey) ?? 0) + 1;
-  state.counters.set(counterKey, number);
+  const number = (state.counters.get(input.dept.id) ?? 0) + 1;
+  state.counters.set(input.dept.id, number);
   state.seq += 1;
   const token: Token = {
     code: `${input.dept.prefix}-${number}`,
@@ -210,14 +209,8 @@ export function resolveDeptId(value: string): string | null {
   return dept ? dept.id : null;
 }
 
-/** Codes restart every day, so prefer today's token, then the soonest upcoming one. */
-function findToken(state: State, code: string, now: number): Token | undefined {
-  const today = istDate(now);
-  const matches = state.tokens.filter((t) => t.code === code);
-  const todays = matches.find((t) => t.day === today);
-  if (todays) return todays;
-  const upcoming = matches.filter((t) => t.day > today).sort((a, b) => a.day.localeCompare(b.day));
-  return upcoming[0] ?? matches[matches.length - 1];
+function tokensOnDay(state: State, deptId: string, day: string): number {
+  return state.tokens.filter((t) => t.deptId === deptId && t.day === day).length;
 }
 
 function findTodaysToken(state: State, code: string, now: number): Token {
@@ -334,7 +327,7 @@ export function bookToken(params: BookParams, now: number = Date.now()): TokenVi
   if (existing) {
     throw new QueueError(409, `This phone already has token ${existing.code} for ${dept.name} that day.`);
   }
-  if ((state.counters.get(`${dept.id}|${day}`) ?? 0) >= DAILY_CAP) {
+  if (tokensOnDay(state, dept.id, day) >= DAILY_CAP) {
     throw new QueueError(409, `${dept.name} is fully booked for that day. Please pick another day.`);
   }
 
@@ -351,9 +344,9 @@ export function bookToken(params: BookParams, now: number = Date.now()): TokenVi
   return toView(state, token);
 }
 
-export function getTokenView(code: string, now: number = Date.now()): TokenView {
+export function getTokenView(code: string): TokenView {
   const state = getState();
-  const token = findToken(state, code, now);
+  const token = state.tokens.find((t) => t.code === code);
   if (!token) throw new QueueError(404, `We couldn't find token ${code}.`);
   return toView(state, token);
 }
@@ -433,7 +426,7 @@ export function addWalkin(params: { name: string; deptId: string; priority?: boo
   const state = getState();
   const dept = getDept(state, params.deptId);
   const today = istDate(now);
-  if ((state.counters.get(`${dept.id}|${today}`) ?? 0) >= DAILY_CAP) {
+  if (tokensOnDay(state, dept.id, today) >= DAILY_CAP) {
     throw new QueueError(409, `${dept.name} has reached ${DAILY_CAP} tokens today.`);
   }
   const token = createToken(state, {
@@ -469,5 +462,5 @@ export function staffOverview(now: number = Date.now()): StaffOverviewResponse {
       skippedCount: todays.filter((t) => t.status === "skipped").length,
     };
   });
-  return { departments, updatedAt: new Date(state.updatedAt).toISOString() };
+  return { signedIn: true, departments, updatedAt: new Date(state.updatedAt).toISOString() };
 }
