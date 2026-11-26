@@ -1,0 +1,364 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { nameSchema, phoneSchema, type BookResponse, type Department, type SlotsResponse } from "@/lib/contracts";
+import { deptLabel } from "@/lib/i18n";
+import { getJSON, postJSON } from "./api";
+import { errorKey, formatTime, nextDays } from "./format";
+import { BackIcon, ClockIcon, RetryIcon, TicketIcon } from "./icons";
+import { useLang } from "./LanguageProvider";
+
+type SlotsState = { key: string; slots: SlotsResponse["slots"]; error: string | null; fetchedAt: number };
+
+export function BookingWizard({ departments }: { departments: Department[] }) {
+  const { t, lang } = useLang();
+  const router = useRouter();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [dept, setDept] = useState<Department | null>(null);
+  const [days] = useState(() => nextDays(lang));
+  const [date, setDate] = useState(() => days[0].value);
+  const [slot, setSlot] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  const [slotsState, setSlotsState] = useState<SlotsState | null>(null);
+
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [forOther, setForOther] = useState(false);
+  const [forName, setForName] = useState("");
+  const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean; forName?: boolean }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const slotsKey = dept ? `${dept.id}|${date}|${reload}` : null;
+  const slotsReady = slotsState && slotsState.key === slotsKey ? slotsState : null;
+
+  useEffect(() => {
+    if (!dept || !slotsKey) return;
+    let alive = true;
+    getJSON<SlotsResponse>(`/api/slots?dept=${encodeURIComponent(dept.id)}&date=${date}`).then((res) => {
+      if (!alive) return;
+      setSlotsState({
+        key: slotsKey,
+        slots: res.ok ? res.data.slots : [],
+        error: res.ok ? null : t(errorKey(res.status)),
+        fetchedAt: Date.now(),
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [dept, date, slotsKey, t]);
+
+  function goTo(next: 1 | 2 | 3) {
+    setStep(next);
+    setServerError(null);
+    requestAnimationFrame(() => headingRef.current?.focus());
+  }
+
+  function pickDept(d: Department) {
+    setDept(d);
+    setSlot(null);
+    goTo(2);
+  }
+
+  function pickSlot(start: string) {
+    setSlot(start);
+    goTo(3);
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!dept || !slot || sending) return;
+    const nameOk = nameSchema.safeParse(name).success;
+    const phoneOk = phoneSchema.safeParse(phone).success;
+    const forOk = !forOther || nameSchema.safeParse(forName).success;
+    const nextErrors = { name: !nameOk, phone: !phoneOk, forName: !forOk };
+    setErrors(nextErrors);
+    if (!nameOk || !phoneOk || !forOk) {
+      const first = !nameOk ? "bk-name" : !phoneOk ? "bk-phone" : "bk-for";
+      document.getElementById(first)?.focus();
+      return;
+    }
+    setSending(true);
+    setServerError(null);
+    const res = await postJSON<BookResponse>("/api/book", {
+      name: name.trim(),
+      phone,
+      dept: dept.id,
+      slotStart: slot,
+      ...(forOther ? { forName: forName.trim() } : {}),
+    });
+    if (res.ok) {
+      router.push(`/token/${encodeURIComponent(res.data.token.code)}`);
+      return;
+    }
+    setSending(false);
+    setServerError(t(errorKey(res.status)));
+    if (res.status === 409) {
+      setReload((n) => n + 1);
+      setSlot(null);
+      goTo(2);
+    }
+  }
+
+  const openSlots =
+    slotsReady && !slotsReady.error ? slotsReady.slots.filter((s) => new Date(s.start).getTime() > slotsReady.fetchedAt) : [];
+  const noOpenSlots = openSlots.length === 0 || openSlots.every((s) => s.left <= 0);
+
+  const deptName = dept ? deptLabel(lang, dept.prefix, dept.name) : "";
+  const titles = { 1: t("step1Title"), 2: t("step2Title"), 3: t("step3Title") } as const;
+  const dayLabel = (i: number, weekday: string) => (i === 0 ? t("today") : i === 1 ? t("tomorrow") : weekday);
+
+  return (
+    <section id="book" aria-labelledby="book-title" className="rounded-xl border border-line bg-white p-4 shadow-panel sm:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <p className="sr-only">{t("stepOf", { n: step })}</p>
+        <ol aria-hidden="true" className="flex items-center gap-2">
+          {[1, 2, 3].map((n) => (
+            <li
+              key={n}
+              className={`h-2 rounded-full qm-transition ${n === step ? "w-8 bg-accent" : n < step ? "w-2 bg-accent" : "w-2 bg-line"}`}
+            />
+          ))}
+        </ol>
+        {step > 1 ? (
+          <button
+            type="button"
+            onClick={() => goTo((step - 1) as 1 | 2)}
+            className="qm-transition inline-flex h-14 items-center gap-2 rounded-lg border-2 border-ink px-4 text-lg font-semibold text-ink hover:bg-surface active:scale-[0.98]"
+          >
+            <BackIcon />
+            {t("back")}
+          </button>
+        ) : null}
+      </div>
+
+      <h2 id="book-title" ref={headingRef} tabIndex={-1} className="mt-4 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+        {titles[step]}
+      </h2>
+
+      {step > 1 && dept ? (
+        <p className="mt-2 text-base text-ink-2">
+          {t("yourChoice")}: <strong className="text-ink">{deptName}</strong>
+          {step === 3 && slot ? (
+            <>
+              , <strong className="text-ink">{formatTime(slot, lang)}</strong>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+
+      {serverError ? (
+        <p role="alert" className="mt-4 rounded-lg border border-danger bg-danger-soft px-4 py-2 text-base font-medium text-danger">
+          {serverError}
+        </p>
+      ) : null}
+
+      {step === 1 ? (
+        <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+          {departments.map((d) => (
+            <li key={d.id}>
+              <button
+                type="button"
+                onClick={() => pickDept(d)}
+                className="qm-transition flex min-h-16 w-full items-center gap-4 rounded-lg border-2 border-line bg-white p-4 text-left hover:border-accent hover:bg-accent-soft active:scale-[0.99]"
+              >
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-lg font-bold text-accent-strong">
+                  {d.prefix}
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-lg font-semibold text-ink">{deptLabel(lang, d.prefix, d.name)}</span>
+                  <span className="text-sm text-ink-2">
+                    {d.doctor}, {d.room}
+                  </span>
+                  {d.paused ? <span className="mt-1 text-sm font-medium text-warn">{t("doctorBusy")}</span> : null}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {step === 2 ? (
+        <div className="mt-6 space-y-6">
+          {dept?.paused ? (
+            <p className="rounded-lg border border-warn-line bg-warn-soft px-4 py-2 text-base font-medium text-warn">{t("doctorBusy")}</p>
+          ) : null}
+          <fieldset>
+            <legend className="text-base font-semibold text-ink">{t("day")}</legend>
+            <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
+              {days.map((d) => (
+                <label
+                  key={d.value}
+                  className="qm-transition flex min-h-14 min-w-24 shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-line px-4 py-2 text-center has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"
+                >
+                  <input
+                    type="radio"
+                    name="day"
+                    value={d.value}
+                    checked={date === d.value}
+                    onChange={() => {
+                      setDate(d.value);
+                      setSlot(null);
+                    }}
+                    className="sr-only"
+                  />
+                  <span className="text-base font-semibold text-ink">{dayLabel(d.index, d.weekday)}</span>
+                  <span className="text-sm text-ink-2">{d.sub}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-base font-semibold text-ink">{t("time")}</legend>
+            {!slotsReady ? (
+              <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy="true" aria-label={t("loading")}>
+                {Array.from({ length: 8 }, (_, i) => (
+                  <div key={i} className="qm-skeleton h-16" />
+                ))}
+              </div>
+            ) : slotsReady.error ? (
+              <div className="mt-2 flex flex-wrap items-center gap-4">
+                <p role="alert" className="text-base text-danger">{slotsReady.error}</p>
+                <button
+                  type="button"
+                  onClick={() => setReload((n) => n + 1)}
+                  className="inline-flex h-12 items-center gap-2 rounded-lg border-2 border-ink px-4 font-semibold text-ink"
+                >
+                  <RetryIcon />
+                  {t("retry")}
+                </button>
+              </div>
+            ) : noOpenSlots ? (
+              <p className="mt-2 rounded-lg bg-surface px-4 py-4 text-base text-ink-2">{t("noSlots")}</p>
+            ) : (
+                  <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
+                    {openSlots.map((s) => {
+                      const full = s.left <= 0;
+                      return (
+                        <li key={s.start}>
+                          <button
+                            type="button"
+                            disabled={full}
+                            onClick={() => pickSlot(s.start)}
+                            aria-pressed={slot === s.start}
+                            className="qm-transition flex min-h-16 w-full flex-col items-center justify-center rounded-lg border-2 border-line px-2 py-2 hover:border-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-surface disabled:text-ink-2 aria-pressed:border-accent aria-pressed:bg-accent-soft"
+                          >
+                            <span className="tabular text-base font-semibold">{formatTime(s.start, lang)}</span>
+                            <span className={`text-sm ${full ? "text-ink-2" : "text-accent-strong"}`}>
+                              {full ? t("full") : t("leftN", { n: s.left })}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+            )}
+          </fieldset>
+        </div>
+      ) : null}
+
+      {step === 3 ? (
+        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="bk-name" className="text-base font-semibold text-ink">
+              {forOther ? t("yourName") : t("nameLabel")}
+            </label>
+            <input
+              id="bk-name"
+              name="name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={60}
+              aria-invalid={errors.name || undefined}
+              aria-describedby={errors.name ? "bk-name-err" : undefined}
+              className="h-14 rounded-lg border-2 border-control px-4 text-lg text-ink aria-invalid:border-danger"
+            />
+            {errors.name ? (
+              <p id="bk-name-err" className="text-base font-medium text-danger">
+                {t("errName")}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="bk-phone" className="text-base font-semibold text-ink">
+              {t("phoneLabel")}
+            </label>
+            <input
+              id="bk-phone"
+              name="phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              maxLength={14}
+              aria-invalid={errors.phone || undefined}
+              aria-describedby={errors.phone ? "bk-phone-err bk-phone-hint" : "bk-phone-hint"}
+              className="tabular h-14 rounded-lg border-2 border-control px-4 text-lg tracking-wide text-ink aria-invalid:border-danger"
+            />
+            <p id="bk-phone-hint" className="text-sm text-ink-2">
+              {t("phoneHint")}
+            </p>
+            {errors.phone ? (
+              <p id="bk-phone-err" className="text-base font-medium text-danger">
+                {t("errPhone")}
+              </p>
+            ) : null}
+          </div>
+
+          <label className="flex min-h-12 cursor-pointer items-center gap-4 rounded-lg px-1">
+            <input
+              type="checkbox"
+              checked={forOther}
+              onChange={(e) => setForOther(e.target.checked)}
+              className="size-6 shrink-0 accent-accent"
+            />
+            <span className="text-base text-ink">{t("forSomeoneElse")}</span>
+          </label>
+
+          {forOther ? (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="bk-for" className="text-base font-semibold text-ink">
+                {t("patientName")}
+              </label>
+              <input
+                id="bk-for"
+                name="forName"
+                value={forName}
+                onChange={(e) => setForName(e.target.value)}
+                maxLength={60}
+                aria-invalid={errors.forName || undefined}
+                aria-describedby={errors.forName ? "bk-for-err" : undefined}
+                className="h-14 rounded-lg border-2 border-control px-4 text-lg text-ink aria-invalid:border-danger"
+              />
+              {errors.forName ? (
+                <p id="bk-for-err" className="text-base font-medium text-danger">
+                  {t("errName")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <button
+            type="submit"
+            disabled={sending}
+            className="qm-transition inline-flex h-16 w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 text-xl font-semibold text-white hover:bg-accent-strong active:scale-[0.99] disabled:opacity-70"
+          >
+            {sending ? <ClockIcon className="size-6 qm-pulse" /> : <TicketIcon />}
+            {sending ? t("sending") : t("getToken")}
+          </button>
+          <p className="sr-only" aria-live="polite">
+            {sending ? t("sending") : ""}
+          </p>
+        </form>
+      ) : null}
+    </section>
+  );
+}
