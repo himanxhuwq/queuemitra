@@ -4,7 +4,7 @@
 
 QueueMitra turns the hospital OPD queue into a token on your phone. Patients book a slot in three taps, or just ask **Mitra**, an assistant built on **Google Gemini**, in **Bengali, Hindi or English**, then watch their turn live from anywhere instead of standing in line. The hospital runs every queue from one dashboard.
 
-Built by **Team Byte Busters** at **Hack The Day** (MLH Hack Days, Kolkata), for problem #5, *Hospital Queue Management*.
+Built by **Team Ace** (Himanshu Kumar and Subhra Jyoti Roy) at **Hack The Day** (MLH Hack Days, Kolkata), for problem #5, *Hospital Queue Management*.
 
 ![Home screen](docs/screens/01-home.png)
 
@@ -145,6 +145,9 @@ Set your own logins on any public deploy.
 - Data lives in memory on one server, so a restart clears it. The store is one module (`app/src/server/store.ts`), ready to swap for Postgres.
 - Real SMS needs an Indian SMS gateway (for example 2Factor or MSG91) with a DLT-registered template.
 
-## Team Byte Busters
+## Team Ace
+
+- Himanshu Kumar
+- Subhra Jyoti Roy
 
 Built at Hack The Day 2026. AI tools used while building: Claude Code.
