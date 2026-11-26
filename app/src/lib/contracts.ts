@@ -103,6 +103,24 @@ export type StaffOverviewResponse = { signedIn: true; departments: StaffDeptQueu
 // GET /api/staff/overview answers 200 with this when there is no staff session (no console error).
 export type StaffSignedOutResponse = { signedIn: false };
 export type StaffNextResponse = { ok: true; nowServing: string | null };
+// GET /api/staff/stats (staff session required, 401 otherwise). Everything counts today (India time).
+export type StaffStatsResponse = {
+  tokensToday: number;
+  waitingNow: number;
+  servedToday: number; // status "done"
+  skippedToday: number;
+  avgWaitMin: number; // average estimated wait of the patients waiting now, rounded
+  bookingsBySource: { agent: number; form: number; walkin: number };
+  perDept: Array<{ dept: string; name: string; waiting: number; served: number; avgMinutes: number; paused: boolean }>;
+  gemini: {
+    messagesToday: number; // assistant messages received
+    toolCallsToday: number;
+    bookingsViaAgent: number;
+    emergencyRedirects: number;
+    fallbackReplies: number; // offline, busy or rate-limited replies
+  };
+  updatedAt: string; // ISO
+};
 export type StaffPriorityResponse = { ok: true; priority: boolean }; // priority toggles on/off
 
 // ---------- Input schemas (server validates with these; the client may reuse them) ----------
