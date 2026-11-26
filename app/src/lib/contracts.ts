@@ -1,0 +1,150 @@
+// Shared API contract (docs/api.md). Frontend and backend both import from here.
+// Types only plus the zod input schemas; no server code.
+import { z } from "zod";
+
+export type TokenStatus = "waiting" | "serving" | "done" | "skipped" | "cancelled";
+export type TokenSource = "agent" | "form" | "walkin";
+
+export type Department = {
+  id: string;
+  name: string;
+  prefix: string;
+  doctor: string;
+  room: string;
+  hours: string;
+  avgMinutes: number;
+  paused: boolean;
+};
+
+export type TokenView = {
+  code: string;
+  deptName: string;
+  room: string;
+  doctor: string;
+  status: TokenStatus;
+  position: number; // patients ahead
+  estWaitMin: number; // position x dept.avgMinutes
+  paused: boolean;
+  slotStart: string; // ISO
+  nearTurn: boolean; // position <= 3
+};
+
+export type ApiError = { error: string };
+
+// GET /api/hospital
+export type HospitalResponse = {
+  name: string;
+  address: string;
+  visitingHours: string;
+  documents: string[];
+  departments: Department[];
+};
+
+// GET /api/slots?dept=ENT&date=YYYY-MM-DD
+export type Slot = { start: string; left: number };
+export type SlotsResponse = { slots: Slot[] };
+
+// POST /api/book
+export type BookResponse = { token: TokenView };
+
+// GET /api/token/[code]
+export type TokenResponse = { token: TokenView };
+
+// POST /api/token/[code]/cancel
+export type OkResponse = { ok: true };
+
+// GET /api/queue?dept=ENT
+export type QueueResponse = {
+  dept: string;
+  nowServing: string | null;
+  next: string[];
+  waiting: number;
+  paused: boolean;
+  updatedAt: string; // ISO
+};
+
+// POST /api/agent
+export type AgentAction = {
+  tool: string;
+  args: Record<string, unknown>; // phone masked
+  ok: boolean;
+  summary: string;
+};
+export type AgentResponse = {
+  reply: string;
+  actions: AgentAction[];
+  token?: TokenView;
+  emergency?: true;
+};
+
+// Staff
+export type WalkinResponse = { token: TokenView };
+export type StaffTokenRow = {
+  code: string;
+  name: string;
+  forName?: string;
+  phoneLast4: string;
+  status: TokenStatus;
+  priority: boolean;
+  source: TokenSource;
+  slotStart: string;
+};
+export type StaffDeptQueue = {
+  dept: Department;
+  nowServing: StaffTokenRow | null;
+  waitingList: StaffTokenRow[]; // in call order (priority first)
+  doneCount: number;
+  skippedCount: number;
+};
+export type StaffOverviewResponse = { departments: StaffDeptQueue[]; updatedAt: string };
+export type StaffNextResponse = { ok: true; nowServing: string | null };
+
+// ---------- Input schemas (server validates with these; the client may reuse them) ----------
+
+export const deptIdSchema = z.string().trim().toUpperCase().regex(/^[A-Z]{2,10}$/, "Unknown department");
+export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-11-27");
+export const tokenCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]-\d{1,3}$/, "That token code doesn't look right");
+// Indian mobile: 10 digits starting 6-9. Accepts +91 / 0 prefixes and spaces, stores 10 digits.
+export const phoneSchema = z
+  .string()
+  .max(20)
+  .transform((value) => value.replace(/[\s-]/g, "").replace(/^(\+91|91|0)(?=\d{10}$)/, ""))
+  .pipe(z.string().regex(/^[6-9]\d{9}$/, "Enter a 10-digit Indian mobile number"));
+export const nameSchema = z.string().trim().min(2, "Name is too short").max(60, "Name is too long");
+
+export const slotsQuerySchema = z.object({ dept: deptIdSchema, date: dateSchema });
+
+export const bookInputSchema = z.object({
+  name: nameSchema,
+  phone: phoneSchema,
+  dept: deptIdSchema,
+  slotStart: z.iso.datetime({ offset: true, message: "Pick a slot" }),
+  forName: nameSchema.optional(),
+});
+export type BookInput = z.input<typeof bookInputSchema>;
+
+export const cancelInputSchema = z.object({ phone: phoneSchema });
+
+export const queueQuerySchema = z.object({ dept: deptIdSchema });
+
+export const agentInputSchema = z.object({
+  messages: z
+    .array(z.object({ role: z.enum(["user", "model"]), text: z.string().trim().min(1).max(500) }))
+    .min(1)
+    .max(20),
+});
+export type AgentInput = z.input<typeof agentInputSchema>;
+
+export const staffLoginSchema = z.object({ pin: z.string().min(1).max(12) });
+export const staffDeptSchema = z.object({ dept: deptIdSchema });
+export const staffCodeSchema = z.object({ code: tokenCodeSchema });
+export const staffWalkinSchema = z.object({
+  name: nameSchema,
+  dept: deptIdSchema,
+  priority: z.boolean().optional(),
+});
+export const staffPauseSchema = z.object({ dept: deptIdSchema, paused: z.boolean() });
