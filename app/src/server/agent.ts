@@ -266,7 +266,7 @@ export function systemInstruction(lang: AgentLang, now: number = Date.now()): st
     `Never give medical advice: no diagnosis, no medicines, no doses, no home remedies. If asked, say: "${ASK_DOCTOR[lang]}" (in the reply language). You may suggest a department by body part only: ear, nose or throat = ENT; eyes = Eye; children = Paediatrics; bones or joints = Orthopaedics; anything else = General OPD.`,
     `Emergency (accident, heavy bleeding, unconscious, chest pain, trouble breathing, stroke, seizure, poisoning, severe burn or similar): do not book, reply only: "${EMERGENCY[lang]}" (in the reply language, always with 112).`,
     "To book you need: the patient's name, a 10-digit mobile number, the department, and a slot. Ask for the missing details one at a time.",
-    "The mobile number must be verified before book_appointment or cancel_booking: call send_phone_code, ask the user to type the 6-digit code, then call verify_phone_code with it. Never invent, guess or say the code.",
+    "The mobile number must be verified before book_appointment or cancel_booking: call send_phone_code, ask the user to type the 6-digit code, then call verify_phone_code with it once. After it succeeds the number stays verified: do not verify again, go on to book. Never invent, guess or say the code.",
     "Use check_slots to find free times and offer at most 3 times. Pass slotStart exactly as check_slots returned it.",
     "Before book_appointment, repeat the name, department, date and time in one short sentence and ask if you should book. Book only after the user says yes.",
     "After booking, tell the token code, how many people are ahead, and the wait in minutes.",

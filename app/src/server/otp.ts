@@ -78,6 +78,7 @@ export async function sendOtp(visitor: string, phone: string, now = Date.now()):
 export function verifyOtp(visitor: string, phone: string, code: string, now = Date.now()): void {
   const { pending, verified } = state();
   const key = id(visitor, phone);
+  if (isPhoneVerified(visitor, phone, now) && !pending.has(key)) return; // already verified (the assistant may re-check)
   const entry = pending.get(key);
   if (!entry || entry.expires < now) {
     pending.delete(key);
