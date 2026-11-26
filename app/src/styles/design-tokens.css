@@ -1,0 +1,217 @@
+/*
+ * QueueMitra design tokens: "Marigold Token"
+ * The paper token slip every Indian patient knows, rebuilt as a calm, voice-first,
+ * three-script interface. One paper, two inks (risograph discipline, from design-riso):
+ *   teal  #0F766E  = the ONLY interaction colour (brief-binding accent)
+ *   marigold #F4B63F = the token ticket + "now / near" signal, used as a SURFACE only,
+ *                      never as text on light backgrounds (1.66:1 on paper).
+ * Single source of truth. Rules sit next to values. Spec: projects/queuemitra/docs/DESIGN.md
+ *
+ * Import from globals.css right after tailwind:
+ *   @import "tailwindcss";
+ *   @import "../styles/design-tokens.css";
+ * and delete the scaffold's :root / body / dark-mode rules (they override these).
+ *
+ * Fonts (next/font/google in layout.tsx, put every .variable on <html>):
+ *   Anek_Latin({ subsets:["latin"], axes:["wdth"], variable:"--font-anek-latin" })
+ *   Anek_Bangla({ subsets:["bengali"], axes:["wdth"], variable:"--font-anek-bangla" })
+ *   Anek_Devanagari({ subsets:["devanagari"], axes:["wdth"], variable:"--font-anek-devanagari" })
+ *   Noto_Sans({ subsets:["latin","devanagari"], variable:"--font-noto-sans" })
+ *   Noto_Sans_Bengali({ subsets:["bengali"], variable:"--font-noto-bengali" })
+ *   Geist_Mono({ subsets:["latin"], variable:"--font-geist-mono" })   (agent activity log only)
+ * unicode-range means a phone only downloads the script it actually renders.
+ */
+
+/* ---------- Colour roles (contrast measured, WCAG 2.2) ---------- */
+@theme static {
+  /* Surfaces */
+  --color-paper: #F2F5F3;          /* page background: hall-wall mint-grey, cooled toward the teal ink so the marigold ticket pops (not cream) */
+  --color-surface: #FFFFFF;        /* inputs, sheets, panels: max contrast for elderly readers */
+  --color-line: #DAE0DC;           /* decorative hairlines ONLY (1.24:1, never a control edge) */
+  --color-line-strong: #6E7F7B;    /* input + control borders: 3.84:1 on paper, 4.21:1 on surface (UI >= 3:1) */
+
+  /* Text */
+  --color-ink: #102A27;            /* text: 13.84:1 paper, 15.19:1 surface, 8.40:1 on marigold (AAA) */
+  --color-muted: #4B605C;          /* secondary text: 6.12:1 paper, 6.72:1 surface. NOT on marigold (3.71:1) */
+
+  /* Ink 1: teal, the only interaction colour */
+  --color-accent: #0F766E;         /* buttons, links, selected: white on it 5.47:1; as text on paper 4.99:1 */
+  --color-accent-strong: #115E59;  /* hover / pressed: white on it 7.58:1; text on paper 6.91:1 */
+  --color-accent-soft: #E2F0EC;    /* selected tile fill: ink on it 12.95:1, teal on it 4.67:1 */
+
+  /* Ink 2: marigold, the ticket and the signal (surface only) */
+  --color-signal: #F4B63F;         /* token ticket, "now serving", "your turn is near": ink on it 8.40:1 */
+  --color-signal-soft: #FDF0D2;    /* paused / notice banners: ink 13.43:1, muted 5.94:1 */
+
+  /* Status */
+  --color-danger: #B42318;         /* Emergency button + errors: white on it 6.57:1; text on paper 5.99:1 */
+  --color-danger-soft: #FCEBE8;    /* error field fill: ink 13.16:1, danger 5.69:1 */
+  --color-success: #23733A;        /* done / booked: white on it 5.86:1; text on paper 5.34:1 */
+  --color-success-soft: #E4F1E6;   /* booked confirmation fill: use ink text */
+
+  /* Display board (hall TV, /queue): the one deliberate dark surface, railway-board style */
+  --color-board: #0C1F1D;          /* board background */
+  --color-board-text: #F2F5F3;     /* 15.56:1 on board */
+  --color-board-muted: #A9BAB5;    /* 8.44:1 on board */
+  /* board numerals use --color-signal: 9.44:1 on board (AAA) */
+
+  /* Focus */
+  --color-focus: #102A27;          /* 3px ring on light surfaces: 13.84:1 on paper */
+  --color-focus-on-dark: #F4B63F;  /* ring on board / agent log: 9.44:1 */
+}
+
+/* ---------- Fonts ---------- */
+@theme inline static {
+  /* Display: Anek super-family (Ek Type, OFL), one design across Latin, Bangla, Devanagari.
+     Headings, buttons, token code, board numerals. Latin first so Latin glyphs stay Anek Latin. */
+  --font-display: var(--font-anek-latin), var(--font-anek-bangla), var(--font-anek-devanagari), system-ui, sans-serif;
+  /* Body: Noto Sans (Latin + Devanagari) + Noto Sans Bengali, the most legible open text faces for all 3 scripts */
+  --font-sans: var(--font-noto-sans), var(--font-noto-bengali), system-ui, sans-serif;
+  /* Mono: ONLY the agent activity log (it shows real function calls) */
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* ---------- Type scale: 16px root x 1.25 (major third), brief-binding ----------
+   Floor rule: nothing renders below 16px (xs and sm are mapped to the floor on purpose).
+   Primary sentences are 20px (text-body). Line heights come from --lh-* so Bengali and
+   Hindi get taller lines automatically (see :lang rules below). */
+@theme inline static {
+  --text-xs: 1rem;          --text-xs--line-height: var(--lh-body);      /* floor */
+  --text-sm: 1rem;          --text-sm--line-height: var(--lh-body);      /* floor */
+  --text-base: 1rem;        --text-base--line-height: var(--lh-body);    /* 16    step 0: meta, helper text */
+  --text-body: 1.25rem;     --text-body--line-height: var(--lh-body);    /* 20    step 1: default sentence size */
+  --text-lg: 1.25rem;       --text-lg--line-height: var(--lh-body);      /* 20    step 1 */
+  --text-xl: 1.5625rem;     --text-xl--line-height: var(--lh-snug);      /* 25    step 2: button labels, card titles */
+  --text-2xl: 1.953rem;     --text-2xl--line-height: var(--lh-snug);     /* 31.25 step 3: page titles (h1 on phone) */
+  --text-3xl: 2.441rem;     --text-3xl--line-height: var(--lh-tight);    /* 39    step 4: h1 desktop, language tiles */
+  --text-4xl: 3.052rem;     --text-4xl--line-height: var(--lh-tight);    /* 48.8  step 5: position count on token page */
+  --text-5xl: 3.815rem;     --text-5xl--line-height: var(--lh-tight);    /* 61    step 6: board "next" numbers */
+  --text-6xl: 4.768rem;     --text-6xl--line-height: var(--lh-display);  /* 76    step 7: board "now serving" (phone) */
+  --text-7xl: 5.96rem;      --text-7xl--line-height: var(--lh-display);  /* 95    step 8: token code on phones */
+  --text-8xl: 7.451rem;     --text-8xl--line-height: var(--lh-display);  /* 119   step 9: token code >= 768px, board now serving */
+  --text-token: 5.96rem;    --text-token--line-height: var(--lh-display);/* alias of step 8; use md:text-8xl above 768px */
+}
+
+:root {
+  /* Leading rule: Latin 1.5 body; Indic scripts need room for matras above and conjuncts below */
+  --lh-display: 1;      /* numerals only (token code, board): digits have no ascender/descender clash */
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-body: 1.5;
+  /* Anek width axis: the token code is set wide (stamp-like); 100 = normal */
+  --wdth-token: 112;
+  --wdth-display: 100;
+}
+:root:lang(bn), :root:lang(hi), [lang="bn"], [lang="hi"] {
+  --lh-tight: 1.35;
+  --lh-snug: 1.45;
+  --lh-body: 1.7;
+}
+
+/* ---------- Spacing: 8px grid (brief-binding) ----------
+   Tailwind's default --spacing (0.25rem) is kept, so use EVEN steps only:
+   p-2=8  p-4=16  p-6=24  p-8=32  p-12=48  p-16=64  p-24=96.
+   p-1 / gap-1 (4px) is allowed ONLY between an icon and its own label. */
+:root {
+  --space-half: 0.25rem; /* 4  icon-to-label only */
+  --space-1: 0.5rem;     /* 8 */
+  --space-2: 1rem;       /* 16 default gap inside a group, phone page gutter */
+  --space-3: 1.5rem;     /* 24 between groups, card padding */
+  --space-4: 2rem;       /* 32 desktop gutter */
+  --space-6: 3rem;       /* 48 between sections */
+  --space-8: 4rem;       /* 64 */
+  --space-12: 6rem;      /* 96 desktop section gap */
+}
+@theme static {
+  /* Tap sizes, all on the 8px grid. Gives h-tap, min-h-tap, size-mic, etc. */
+  --spacing-tap: 3rem;      /* 48: minimum for ANY control, incl. icon-only and links in lists */
+  --spacing-tap-lg: 4rem;   /* 64: primary action buttons, language tiles, Back */
+  --spacing-mic: 6rem;      /* 96: the Tap and speak button (phones) */
+  --spacing-mic-lg: 8rem;   /* 128: the Tap and speak button (>= 768px) */
+  --spacing-measure: 40rem; /* 640: max width of the patient column (one hand, one column) */
+}
+
+/* ---------- Radius: one documented system ----------
+   sm 8 = badges, status chips | md 16 = buttons, inputs, tiles, panels | lg 24 = the token ticket, sheets
+   full = the mic button ONLY (it is the one circle on the page) */
+@theme static {
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-ticket: 1.5rem;
+}
+
+/* ---------- Elevation: tinted to ink, offset + soft blur ----------
+   Only three things float: the ticket, the floating agent button, a bottom sheet.
+   Everything else is flat and separated by space or --color-line. */
+@theme static {
+  --shadow-sm: 0 1px 2px rgb(16 42 39 / 0.08);
+  --shadow-md: 0 4px 12px -2px rgb(16 42 39 / 0.12), 0 1px 2px rgb(16 42 39 / 0.06);
+  --shadow-ticket: 0 16px 32px -12px rgb(16 42 39 / 0.28), 0 2px 4px rgb(16 42 39 / 0.08);
+  --shadow-float: 0 8px 24px -6px rgb(16 42 39 / 0.30);
+}
+
+/* ---------- Motion (dial 3: calm; one authored moment = the ticket printing) ---------- */
+@theme static {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);   /* exponential ease-out, every transition */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-ticket-print: ticket-print 600ms var(--ease-out) both;   /* once, when a token is issued */
+  --animate-number-in: number-in 200ms var(--ease-out) both;         /* position / wait changes on refresh */
+  --animate-listen: listen 1600ms var(--ease-out) infinite;          /* mic ring WHILE listening only */
+
+  @keyframes ticket-print {
+    from { clip-path: inset(0 0 100% 0); transform: translateY(-8px); }
+    to   { clip-path: inset(0 0 0 0);    transform: translateY(0); }
+  }
+  @keyframes number-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes listen {
+    0%   { box-shadow: 0 0 0 0 rgb(15 118 110 / 0.45); }
+    100% { box-shadow: 0 0 0 24px rgb(15 118 110 / 0); }
+  }
+}
+:root {
+  --dur-press: 120ms;   /* :active push */
+  --dur-state: 200ms;   /* hover, selection, number change */
+  --dur-enter: 320ms;   /* sheet / panel enter */
+  --dur-print: 600ms;   /* ticket print, once */
+}
+
+/* ---------- Base: browser surfaces carry the design ---------- */
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-size: var(--text-body);
+    line-height: var(--lh-body);
+  }
+  h1, h2, h3, button, [role="button"] {
+    font-family: var(--font-display);
+  }
+  ::selection { background: var(--color-signal); color: var(--color-ink); }
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+  }
+  [data-surface="dark"] :focus-visible { outline-color: var(--color-focus-on-dark); }
+  input, textarea, select { caret-color: var(--color-accent); }
+  a { text-underline-offset: 0.2em; text-decoration-thickness: 2px; }
+}
+
+/* Reduced motion: everything is instant; the ticket simply appears; the mic ring is static. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
