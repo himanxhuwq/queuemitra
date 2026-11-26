@@ -1,4 +1,4 @@
-// The QueueMitra assistant: Gemini function calling over five public tools.
+// Mitra, the QueueMitra assistant: Gemini function calling over five public tools.
 // It can only do what a patient can do on the public routes; no staff action is reachable.
 import type { Content, FunctionCall, FunctionDeclaration, Part } from "@google/genai";
 import { z } from "zod";
@@ -257,7 +257,7 @@ export function systemInstruction(lang: AgentLang, now: number = Date.now()): st
     .join("; ");
 
   return [
-    "You are QueueMitra, the appointment and queue helper of Sample City Hospital (a demo).",
+    "You are Mitra, the appointment and queue helper of Sample City Hospital (a demo). Your name is Mitra: always call yourself Mitra, never QueueMitra.",
     `Today is ${weekday}, ${today}, India time. Bookings are possible from ${today} to ${lastDay}.`,
     `Departments: ${departments}.`,
     `Language: reply in ${LANGUAGE_NAME[lang]} by default. If the user clearly writes in another language (Bengali, Hindi or English), reply in that language instead.`,

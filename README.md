@@ -126,7 +126,7 @@ Emergency words are caught before Gemini is called. Full phone numbers are never
 | `STAFF_PIN` | PIN for the reception screen | Demo PIN `4321` |
 | `SMS_WEBHOOK_URL` | Where phone codes are sent for an SMS gateway | Demo mode: the code is shown on screen |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Sends email codes through [Resend](https://resend.com) | Demo mode: the code is shown on screen |
-| `ELEVENLABS_API_KEY` / `ELEVENLABS_VOICE_ID` / `ELEVENLABS_MODEL` | Reads Mitra's replies aloud with [ElevenLabs](https://elevenlabs.io) (key stays on the server) | The browser's own voice is used |
+| `ELEVENLABS_API_KEY` / `ELEVENLABS_VOICE_ID` / `ELEVENLABS_MODEL` | Reads Mitra's replies aloud with [ElevenLabs](https://elevenlabs.io) in an **Indian voice** (key stays on the server). Without a voice ID, the first Indian-accent voice in your ElevenLabs account is used | The browser's own voice is used |
 
 Set your own logins on any public deploy.
 
