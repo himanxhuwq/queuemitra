@@ -1,18 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Anek_Bangla, Anek_Devanagari, Anek_Latin, Geist_Mono, Noto_Sans, Noto_Sans_Bengali } from "next/font/google";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { EmergencyButton, OfflineBanner, SiteHeader } from "@/components/SiteChrome";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// Fonts per docs/DESIGN.md section 4: Anek (display, 3 scripts), Noto Sans (body), Geist Mono (agent log only).
+const anekLatin = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anek-latin" });
+const anekBangla = Anek_Bangla({ subsets: ["bengali"], axes: ["wdth"], variable: "--font-anek-bangla", preload: false });
+const anekDevanagari = Anek_Devanagari({
+  subsets: ["devanagari"],
+  axes: ["wdth"],
+  variable: "--font-anek-devanagari",
+  preload: false,
 });
+const notoSans = Noto_Sans({ subsets: ["latin", "devanagari"], variable: "--font-noto-sans" });
+const notoBengali = Noto_Sans_Bengali({ subsets: ["bengali"], variable: "--font-noto-bengali", preload: false });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", preload: false });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const fontVars = [anekLatin, anekBangla, anekDevanagari, notoSans, notoBengali, geistMono].map((f) => f.variable).join(" ");
 
 export const metadata: Metadata = {
   title: {
@@ -25,14 +30,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f766e",
+  themeColor: "#f2f5f3",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${geistSans.variable} ${geistMono.variable} h-full`}>
+    <html lang="en" className={`${fontVars} h-full`}>
       <body className="flex min-h-full flex-col pb-14 lg:pb-0">
         <LanguageProvider>
           <SiteHeader />

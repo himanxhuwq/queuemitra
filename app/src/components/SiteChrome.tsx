@@ -16,7 +16,7 @@ const NAV = [
 function NavLinks({ pathname }: { pathname: string | null }) {
   const { t } = useLang();
   return (
-    <nav aria-label="Main" className="flex items-center gap-1 overflow-x-auto">
+    <nav aria-label="Main" className="flex min-w-0 items-center gap-1 overflow-x-auto">
       {NAV.map((item) => {
         const active = pathname !== null && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href));
         return (
@@ -24,8 +24,8 @@ function NavLinks({ pathname }: { pathname: string | null }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`qm-transition whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium sm:px-4 sm:text-base ${
-              active ? "bg-accent-soft text-accent-strong" : "text-ink-2 hover:bg-surface hover:text-ink"
+            className={`qm-transition whitespace-nowrap rounded-md px-2 py-2 text-sm font-medium sm:px-4 sm:text-base ${
+              active ? "bg-accent-soft text-accent-strong" : "text-muted hover:bg-paper hover:text-ink"
             }`}
           >
             {t(item.key)}
@@ -45,16 +45,16 @@ export function SiteHeader() {
   const { t, lang, setLang } = useLang();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-ink"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-ink"
       >
         {t("skipToContent")}
       </a>
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-4 px-4 lg:px-6">
-        <Link href="/" className="flex items-center gap-2 rounded-lg font-semibold tracking-tight text-ink">
-          <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-accent text-sm font-bold text-white">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4 lg:px-6">
+        <Link href="/" className="flex min-h-tap items-center gap-2 rounded-md font-display font-bold text-ink">
+          <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-accent text-sm font-bold text-white">
             Q
           </span>
           <span className="hidden text-lg sm:inline">{t("appName")}</span>
@@ -62,12 +62,19 @@ export function SiteHeader() {
         <Suspense fallback={<NavLinks pathname={null} />}>
           <ActiveNav />
         </Suspense>
-        <label className="ml-auto flex items-center gap-2">
+        <a
+          href="tel:112"
+          className="qm-transition ml-auto hidden min-h-tap items-center gap-2 rounded-md bg-danger px-4 font-display text-lg font-bold text-white hover:opacity-90 lg:inline-flex"
+        >
+          <PhoneIcon />
+          {t("emergencyTop")} {t("emergencyMain")}
+        </a>
+        <label className="ml-auto flex items-center gap-2 lg:ml-0">
           <span className="sr-only">{t("language")}</span>
           <select
             value={lang}
             onChange={(e) => setLang(e.target.value as Lang)}
-            className="h-10 rounded-lg border border-control bg-white px-2 text-base text-ink"
+            className="min-h-tap w-24 rounded-md border-2 border-line-strong bg-surface px-2 text-base text-ink sm:w-auto"
           >
             {LANGS.map((l) => (
               <option key={l} value={l} lang={l}>
@@ -81,19 +88,19 @@ export function SiteHeader() {
   );
 }
 
-/** Fixed emergency exit on every page: full-width bar on phones, a pill bottom-left on desktop. */
+/** Fixed emergency exit on phones and tablets (full-width bottom bar). On desktop it sits in the sticky header. */
 export function EmergencyButton() {
   const { t } = useLang();
   return (
     <a
       href="tel:112"
       aria-label={`${t("emergencyTop")} ${t("emergencyMain")}`}
-      className="qm-transition fixed inset-x-0 bottom-0 z-50 flex h-14 items-center justify-center gap-2 border-t-2 border-danger bg-white px-4 text-danger shadow-[0_-4px_16px_rgb(17_24_39/0.08)] hover:bg-danger-soft lg:inset-x-auto lg:bottom-6 lg:left-6 lg:h-14 lg:rounded-full lg:border-2 lg:px-6"
+      className="qm-transition fixed inset-x-0 bottom-0 z-50 flex h-14 items-center justify-center gap-2 bg-danger px-4 text-white shadow-float hover:opacity-90 lg:hidden"
     >
       <PhoneIcon className="size-6 shrink-0" />
-      <span className="flex flex-col leading-tight sm:flex-row sm:gap-2">
-        <span className="text-sm font-semibold sm:text-base">{t("emergencyTop")}</span>
-        <span className="text-base font-bold">{t("emergencyMain")}</span>
+      <span className="flex flex-col font-display leading-tight sm:flex-row sm:gap-2">
+        <span className="text-base font-semibold">{t("emergencyTop")}</span>
+        <span className="text-base font-bold sm:text-lg">{t("emergencyMain")}</span>
       </span>
     </a>
   );
@@ -117,7 +124,7 @@ export function OfflineBanner() {
   );
   if (online) return null;
   return (
-    <div role="status" className="border-b border-warn-line bg-warn-soft px-4 py-2 text-center text-base font-medium text-warn">
+    <div role="status" className="border-b border-signal bg-signal-soft px-4 py-2 text-center text-base font-medium text-ink">
       {t("offline")}
     </div>
   );

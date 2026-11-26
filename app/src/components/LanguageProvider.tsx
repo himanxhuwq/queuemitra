@@ -51,7 +51,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang === "en" ? "en-IN" : `${lang}-IN`;
+    document.documentElement.lang = lang;
   }, [lang]);
 
   const value = useMemo<Ctx>(

@@ -11,7 +11,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
       <button
         type="button"
         onClick={reset}
-        className="mt-6 inline-flex h-14 items-center gap-2 rounded-lg border-2 border-ink px-6 text-lg font-semibold text-ink hover:bg-surface"
+        className="mt-6 inline-flex h-14 items-center gap-2 rounded-md border-2 border-ink px-6 text-lg font-semibold text-ink hover:bg-paper"
       >
         <RetryIcon />
         {t("retry")}

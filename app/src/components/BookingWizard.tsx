@@ -113,7 +113,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
   const dayLabel = (i: number, weekday: string) => (i === 0 ? t("today") : i === 1 ? t("tomorrow") : weekday);
 
   return (
-    <section id="book" aria-labelledby="book-title" className="rounded-xl border border-line bg-white p-4 shadow-panel sm:p-6">
+    <section id="book" aria-labelledby="book-title" className="rounded-md border border-line bg-surface p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4">
         <p className="sr-only">{t("stepOf", { n: step })}</p>
         <ol aria-hidden="true" className="flex items-center gap-2">
@@ -128,7 +128,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
           <button
             type="button"
             onClick={() => goTo((step - 1) as 1 | 2)}
-            className="qm-transition inline-flex h-14 items-center gap-2 rounded-lg border-2 border-ink px-4 text-lg font-semibold text-ink hover:bg-surface active:scale-[0.98]"
+            className="qm-transition inline-flex h-tap-lg items-center gap-2 rounded-md border-2 border-accent bg-surface px-4 text-xl font-semibold text-accent-strong hover:bg-accent-soft active:translate-y-px"
           >
             <BackIcon />
             {t("back")}
@@ -141,7 +141,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
       </h2>
 
       {step > 1 && dept ? (
-        <p className="mt-2 text-base text-ink-2">
+        <p className="mt-2 text-base text-muted">
           {t("yourChoice")}: <strong className="text-ink">{deptName}</strong>
           {step === 3 && slot ? (
             <>
@@ -152,7 +152,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
       ) : null}
 
       {serverError ? (
-        <p role="alert" className="mt-4 rounded-lg border border-danger bg-danger-soft px-4 py-2 text-base font-medium text-danger">
+        <p role="alert" className="mt-4 rounded-md border border-danger bg-danger-soft px-4 py-2 text-base font-medium text-danger">
           {serverError}
         </p>
       ) : null}
@@ -164,17 +164,17 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
               <button
                 type="button"
                 onClick={() => pickDept(d)}
-                className="qm-transition flex min-h-16 w-full items-center gap-4 rounded-lg border-2 border-line bg-white p-4 text-left hover:border-accent hover:bg-accent-soft active:scale-[0.99]"
+                className="qm-transition flex min-h-16 w-full items-center gap-4 rounded-md border-2 border-line bg-surface p-4 text-left hover:border-accent hover:bg-accent-soft active:translate-y-px"
               >
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-lg font-bold text-accent-strong">
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-lg font-bold text-accent-strong">
                   {d.prefix}
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="text-lg font-semibold text-ink">{deptLabel(lang, d.prefix, d.name)}</span>
-                  <span className="text-sm text-ink-2">
+                  <span className="text-sm text-muted">
                     {d.doctor}, {d.room}
                   </span>
-                  {d.paused ? <span className="mt-1 text-sm font-medium text-warn">{t("doctorBusy")}</span> : null}
+                  {d.paused ? <span className="mt-1 text-sm font-medium text-ink">{t("doctorBusy")}</span> : null}
                 </span>
               </button>
             </li>
@@ -185,7 +185,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
       {step === 2 ? (
         <div className="mt-6 space-y-6">
           {dept?.paused ? (
-            <p className="rounded-lg border border-warn-line bg-warn-soft px-4 py-2 text-base font-medium text-warn">{t("doctorBusy")}</p>
+            <p className="rounded-md border border-signal bg-signal-soft px-4 py-2 text-base font-medium text-ink">{t("doctorBusy")}</p>
           ) : null}
           <fieldset>
             <legend className="text-base font-semibold text-ink">{t("day")}</legend>
@@ -193,7 +193,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
               {days.map((d) => (
                 <label
                   key={d.value}
-                  className="qm-transition flex min-h-14 min-w-24 shrink-0 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-line px-4 py-2 text-center has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"
+                  className="qm-transition flex min-h-14 min-w-24 shrink-0 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-line px-4 py-2 text-center has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent"
                 >
                   <input
                     type="radio"
@@ -207,7 +207,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                     className="sr-only"
                   />
                   <span className="text-base font-semibold text-ink">{dayLabel(d.index, d.weekday)}</span>
-                  <span className="text-sm text-ink-2">{d.sub}</span>
+                  <span className="text-sm text-muted">{d.sub}</span>
                 </label>
               ))}
             </div>
@@ -227,14 +227,14 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                 <button
                   type="button"
                   onClick={() => setReload((n) => n + 1)}
-                  className="inline-flex h-12 items-center gap-2 rounded-lg border-2 border-ink px-4 font-semibold text-ink"
+                  className="inline-flex h-12 items-center gap-2 rounded-md border-2 border-ink px-4 font-semibold text-ink"
                 >
                   <RetryIcon />
                   {t("retry")}
                 </button>
               </div>
             ) : noOpenSlots ? (
-              <p className="mt-2 rounded-lg bg-surface px-4 py-4 text-base text-ink-2">{t("noSlots")}</p>
+              <p className="mt-2 rounded-md bg-paper px-4 py-4 text-base text-muted">{t("noSlots")}</p>
             ) : (
                   <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
                     {openSlots.map((s) => {
@@ -246,10 +246,10 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                             disabled={full}
                             onClick={() => pickSlot(s.start)}
                             aria-pressed={slot === s.start}
-                            className="qm-transition flex min-h-16 w-full flex-col items-center justify-center rounded-lg border-2 border-line px-2 py-2 hover:border-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-surface disabled:text-ink-2 aria-pressed:border-accent aria-pressed:bg-accent-soft"
+                            className="qm-transition flex min-h-16 w-full flex-col items-center justify-center rounded-md border-2 border-line px-2 py-2 hover:border-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:border-line disabled:bg-paper disabled:text-muted aria-pressed:border-accent aria-pressed:bg-accent-soft"
                           >
                             <span className="tabular text-base font-semibold">{formatTime(s.start, lang)}</span>
-                            <span className={`text-sm ${full ? "text-ink-2" : "text-accent-strong"}`}>
+                            <span className={`text-sm ${full ? "text-muted" : "text-accent-strong"}`}>
                               {full ? t("full") : t("leftN", { n: s.left })}
                             </span>
                           </button>
@@ -277,7 +277,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
               maxLength={60}
               aria-invalid={errors.name || undefined}
               aria-describedby={errors.name ? "bk-name-err" : undefined}
-              className="h-14 rounded-lg border-2 border-control px-4 text-lg text-ink aria-invalid:border-danger"
+              className="h-14 rounded-md border-2 border-line-strong px-4 text-lg text-ink aria-invalid:border-danger"
             />
             {errors.name ? (
               <p id="bk-name-err" className="text-base font-medium text-danger">
@@ -301,9 +301,9 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
               maxLength={14}
               aria-invalid={errors.phone || undefined}
               aria-describedby={errors.phone ? "bk-phone-err bk-phone-hint" : "bk-phone-hint"}
-              className="tabular h-14 rounded-lg border-2 border-control px-4 text-lg tracking-wide text-ink aria-invalid:border-danger"
+              className="tabular h-14 rounded-md border-2 border-line-strong px-4 text-lg tracking-wide text-ink aria-invalid:border-danger"
             />
-            <p id="bk-phone-hint" className="text-sm text-ink-2">
+            <p id="bk-phone-hint" className="text-sm text-muted">
               {t("phoneHint")}
             </p>
             {errors.phone ? (
@@ -313,7 +313,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
             ) : null}
           </div>
 
-          <label className="flex min-h-12 cursor-pointer items-center gap-4 rounded-lg px-1">
+          <label className="flex min-h-12 cursor-pointer items-center gap-4 rounded-md px-1">
             <input
               type="checkbox"
               checked={forOther}
@@ -336,7 +336,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
                 maxLength={60}
                 aria-invalid={errors.forName || undefined}
                 aria-describedby={errors.forName ? "bk-for-err" : undefined}
-                className="h-14 rounded-lg border-2 border-control px-4 text-lg text-ink aria-invalid:border-danger"
+                className="h-14 rounded-md border-2 border-line-strong px-4 text-lg text-ink aria-invalid:border-danger"
               />
               {errors.forName ? (
                 <p id="bk-for-err" className="text-base font-medium text-danger">
@@ -349,7 +349,7 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
           <button
             type="submit"
             disabled={sending}
-            className="qm-transition inline-flex h-16 w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 text-xl font-semibold text-white hover:bg-accent-strong active:scale-[0.99] disabled:opacity-70"
+            className="qm-transition inline-flex h-tap-lg w-full items-center justify-center gap-2 rounded-md bg-accent px-6 text-xl font-semibold text-white hover:bg-accent-strong active:translate-y-px disabled:bg-line disabled:text-muted"
           >
             {sending ? <ClockIcon className="size-6 qm-pulse" /> : <TicketIcon />}
             {sending ? t("sending") : t("getToken")}

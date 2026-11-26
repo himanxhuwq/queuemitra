@@ -228,7 +228,7 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
           setUserOpen(true);
           requestAnimationFrame(() => inputRef.current?.focus());
         }}
-        className="qm-transition fixed bottom-20 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-accent px-6 text-lg font-semibold text-white shadow-panel hover:bg-accent-strong active:scale-[0.98] lg:bottom-6 lg:right-6"
+        className="qm-transition fixed bottom-20 right-4 z-40 inline-flex h-tap-lg items-center gap-2 rounded-md bg-accent px-6 text-xl font-semibold text-white shadow-float hover:bg-accent-strong active:translate-y-px lg:bottom-6 lg:right-6"
       >
         <ChatIcon />
         {t("openAssistant")}
@@ -242,17 +242,17 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
       onKeyDown={(e) => {
         if (e.key === "Escape" && !isDesktop) close();
       }}
-      className="fixed inset-x-0 top-0 bottom-14 z-40 flex flex-col bg-white lg:inset-x-auto lg:top-20 lg:right-6 lg:bottom-6 lg:w-[420px] lg:rounded-xl lg:border lg:border-line lg:shadow-panel"
+      className="fixed inset-x-0 top-0 bottom-14 z-40 flex flex-col bg-surface lg:inset-x-auto lg:top-20 lg:right-6 lg:bottom-6 lg:w-md lg:rounded-ticket lg:border lg:border-line lg:shadow-float"
     >
       <div className="flex items-start gap-2 border-b border-line px-4 py-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold tracking-tight text-ink">{t("agentTitle")}</h2>
-          <p className="text-sm text-ink-2">{t("agentSub")}</p>
+          <p className="text-sm text-muted">{t("agentSub")}</p>
         </div>
         <button
           type="button"
           onClick={close}
-          className="qm-transition inline-flex h-12 items-center gap-2 rounded-lg px-2 text-base font-medium text-ink-2 hover:bg-surface hover:text-ink"
+          className="qm-transition inline-flex h-12 items-center gap-2 rounded-md px-2 text-base font-medium text-muted hover:bg-paper hover:text-ink"
         >
           <CloseIcon />
           {t("close")}
@@ -264,7 +264,7 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
           <p className="min-w-0 flex-1 text-lg font-bold">{t("emergencyBanner")}</p>
           <a
             href="tel:112"
-            className="inline-flex h-12 items-center gap-2 rounded-lg bg-white px-4 text-base font-bold text-danger hover:bg-danger-soft"
+            className="inline-flex h-12 items-center gap-2 rounded-md bg-surface px-4 text-base font-bold text-danger hover:bg-danger-soft"
           >
             <PhoneIcon />
             {t("call112")}
@@ -272,7 +272,7 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
           <button
             type="button"
             onClick={() => setEmergency(false)}
-            className="inline-flex size-12 items-center justify-center rounded-lg text-white hover:bg-danger-strong"
+            className="inline-flex size-12 items-center justify-center rounded-md text-white hover:bg-surface/15"
           >
             <CloseIcon />
             <span className="sr-only">{t("close")}</span>
@@ -284,12 +284,12 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
         {shown.map((m) => (
           <div key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
             <div
-              className={`max-w-[88%] rounded-xl px-4 py-2 text-base ${
+              className={`max-w-[88%] rounded-md px-4 py-2 text-body ${
                 m.role === "user"
-                  ? "bg-accent text-white"
+                  ? "border-2 border-line-strong bg-surface text-ink"
                   : m.offline
-                    ? "border border-warn-line bg-warn-soft text-ink"
-                    : "bg-surface text-ink"
+                    ? "border border-signal bg-signal-soft text-ink"
+                    : "bg-accent-soft text-ink"
               }`}
             >
               <p className="whitespace-pre-wrap">{m.text}</p>
@@ -298,7 +298,7 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
                 <button
                   type="button"
                   onClick={goToForm}
-                  className="mt-2 inline-flex h-12 items-center gap-2 rounded-lg border-2 border-ink bg-white px-4 font-semibold text-ink hover:bg-surface"
+                  className="mt-2 inline-flex h-12 items-center gap-2 rounded-md border-2 border-ink bg-surface px-4 font-semibold text-ink hover:bg-paper"
                 >
                   <TicketIcon />
                   {t("useForm")}
@@ -309,7 +309,7 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
         ))}
         {sending ? (
           <div className="flex justify-start">
-            <p className="qm-dots rounded-xl bg-surface px-4 py-2 text-base text-ink-2">
+            <p className="qm-dots rounded-md bg-paper px-4 py-2 text-base text-muted">
               {t("thinking")} <span>.</span>
               <span>.</span>
               <span>.</span>
@@ -323,7 +323,7 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
                 key={s}
                 type="button"
                 onClick={() => void send(s)}
-                className="qm-transition min-h-12 rounded-full border border-accent-line bg-accent-soft px-4 py-2 text-left text-base text-accent-strong hover:border-accent"
+                className="qm-transition min-h-tap rounded-md border-2 border-accent bg-surface px-4 py-2 text-left text-base text-accent-strong hover:bg-accent-soft"
               >
                 {s}
               </button>
@@ -332,28 +332,28 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
         ) : null}
       </div>
 
-      <section aria-labelledby="activity-title" className="border-t border-line bg-surface px-4 py-2">
-        <h3 id="activity-title" className="flex items-center justify-between text-sm font-semibold text-ink">
+      <section aria-labelledby="activity-title" data-surface="dark" className="bg-board px-4 py-2 text-board-text">
+        <h3 id="activity-title" className="flex items-center justify-between text-base font-semibold text-board-text">
           <span>{t("activityTitle")}</span>
-          <span className="tabular text-ink-2">{activity.length}</span>
+          <span className="tabular text-board-muted">{activity.length}</span>
         </h3>
         {activity.length === 0 ? (
-          <p className="py-2 text-sm text-ink-2">{t("activityEmpty")}</p>
+          <p className="py-2 text-base text-board-muted">{t("activityEmpty")}</p>
         ) : (
           <ol ref={activityRef} className="max-h-36 space-y-1 overflow-y-auto py-2 lg:max-h-44">
             {activity.map((a) => (
-              <li key={a.id} className="flex gap-2 text-sm">
+              <li key={a.id} className="flex gap-2 text-base">
                 <span
                   aria-label={a.ok ? "ok" : "failed"}
-                  className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-white ${a.ok ? "bg-accent" : "bg-danger"}`}
+                  className={`mt-1 grid size-6 shrink-0 place-items-center rounded-sm text-base font-bold ${a.ok ? "text-signal" : "text-danger-soft"}`}
                 >
                   {a.ok ? "✓" : "✗"}
                 </span>
                 <span className="min-w-0">
-                  <code className="font-mono font-semibold break-all text-ink">
+                  <code className="font-mono text-base break-all text-board-text">
                     {a.tool}({shortArgs(a.args ?? {}, lang)})
                   </code>
-                  <span className="block text-ink-2">{a.summary}</span>
+                  <span className="block font-mono text-board-muted">{a.summary}</span>
                 </span>
               </li>
             ))}
@@ -374,8 +374,8 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
             onClick={startListening}
             disabled={sending}
             aria-pressed={listening}
-            className={`qm-transition mb-2 inline-flex h-14 w-full items-center justify-center gap-2 rounded-lg text-lg font-semibold active:scale-[0.99] disabled:opacity-60 ${
-              listening ? "bg-ink text-white" : "border-2 border-accent bg-accent-soft text-accent-strong hover:bg-white"
+            className={`qm-transition mb-2 inline-flex h-tap-lg w-full items-center justify-center gap-2 rounded-md text-lg font-semibold active:translate-y-px disabled:opacity-60 ${
+              listening ? "bg-accent-strong text-white animate-listen" : "bg-accent text-white hover:bg-accent-strong"
             }`}
           >
             <MicIcon className={`size-6 ${listening ? "qm-pulse" : ""}`} />
@@ -405,19 +405,19 @@ export function AgentPanel({ ref, onUseForm }: { ref?: Ref<AgentHandle>; onUseFo
             rows={1}
             maxLength={500}
             placeholder={t("messageLabel")}
-            className="min-h-12 flex-1 resize-none rounded-lg border-2 border-control px-4 py-2 text-base text-ink placeholder:text-ink-2"
+            className="min-h-12 flex-1 resize-none rounded-md border-2 border-line-strong px-4 py-2 text-base text-ink placeholder:text-muted"
           />
           <button
             type="submit"
             disabled={sending || !input.trim()}
-            className="qm-transition inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-4 text-base font-semibold text-white hover:bg-accent-strong disabled:opacity-60"
+            className="qm-transition inline-flex h-12 items-center gap-2 rounded-md bg-accent px-4 text-base font-semibold text-white hover:bg-accent-strong disabled:opacity-60"
           >
             <SendIcon className="size-5" />
             {t("send")}
           </button>
         </div>
         {voiceOk ? (
-          <label className="mt-2 flex min-h-10 items-center gap-2 text-sm text-ink-2">
+          <label className="mt-2 flex min-h-10 items-center gap-2 text-sm text-muted">
             <input
               type="checkbox"
               checked={readAloud}
@@ -439,13 +439,13 @@ function TokenMini({ token }: { token: TokenView }) {
   const { t, lang } = useLang();
   const prefix = token.code.split("-")[0] ?? "";
   return (
-    <div className="mt-2 rounded-lg border-2 border-accent bg-white p-4 text-ink">
-      <p className="text-sm text-ink-2">{t("yourToken")}</p>
-      <p className="tabular text-4xl font-bold tracking-tight text-accent-strong">{token.code}</p>
+    <div className="mt-2 rounded-ticket bg-signal p-4 text-ink shadow-ticket animate-ticket-print">
+      <p className="text-base font-semibold text-ink">{t("yourToken")}</p>
+      <p className="token-code tabular text-5xl text-ink">{token.code}</p>
       <p className="mt-1 text-base font-medium">
         {deptLabel(lang, prefix, token.deptName)}, {token.room}
       </p>
-      <p className="text-sm text-ink-2">
+      <p className="text-base text-ink">
         {formatTime(token.slotStart, lang)}.{" "}
         {token.position === 0
           ? t("noOneBefore")
@@ -456,7 +456,7 @@ function TokenMini({ token }: { token: TokenView }) {
       </p>
       <Link
         href={`/token/${encodeURIComponent(token.code)}`}
-        className="mt-2 inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-4 font-semibold text-white hover:bg-accent-strong"
+        className="mt-2 inline-flex h-12 items-center gap-2 rounded-md bg-accent px-4 font-semibold text-white hover:bg-accent-strong"
       >
         <TicketIcon />
         {t("openToken")}

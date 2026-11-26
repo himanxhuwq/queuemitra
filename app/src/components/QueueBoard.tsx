@@ -56,20 +56,21 @@ export function QueueBoard() {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 lg:px-6">
+    <main data-surface="dark" className="w-full flex-1 bg-board text-board-text">
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-base font-medium text-accent-strong">{state.hospital || " "}</p>
-          <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">{t("boardTitle")}</h1>
+          <p className="text-base font-medium text-board-muted">{state.hospital || " "}</p>
+          <h1 className="text-3xl font-bold text-board-text sm:text-4xl">{t("boardTitle")}</h1>
         </div>
-        <p className="flex items-center gap-2 text-base text-ink-2">
-          <span aria-hidden="true" className="qm-pulse size-2 rounded-full bg-accent" />
+        <p className="flex items-center gap-2 text-base text-board-muted">
+          <span aria-hidden="true" className="qm-pulse size-2 rounded-full bg-signal" />
           {state.updatedAt ? t("live", { time: formatTimeWithSeconds(state.updatedAt, lang) }) : t("boardSub")}
         </p>
       </div>
 
       {state.error !== null ? (
-        <p role="status" className="mt-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2 text-base font-medium text-warn">
+        <p role="status" className="mt-4 rounded-md border border-signal bg-signal-soft px-4 py-2 text-base font-medium text-ink">
           {state.rows.length ? t("reconnecting") : t(errorKey(state.error))}
         </p>
       ) : null}
@@ -77,7 +78,7 @@ export function QueueBoard() {
       {state.loading ? (
         <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label={t("loading")}>
           {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="qm-skeleton h-64" />
+            <div key={i} className="h-64 rounded-md bg-board-muted/20" />
           ))}
         </div>
       ) : (
@@ -86,35 +87,35 @@ export function QueueBoard() {
             const paused = queue?.paused ?? dept.paused;
             const empty = queue ? !queue.nowServing && queue.next.length === 0 && queue.waiting === 0 : false;
             return (
-              <li key={dept.id} className="flex flex-col rounded-xl border border-line bg-white p-6 shadow-panel">
-                <h2 className="text-xl font-semibold tracking-tight text-ink">{deptLabel(lang, dept.prefix, dept.name)}</h2>
-                <p className="text-sm text-ink-2">
+              <li key={dept.id} className="flex flex-col rounded-md border border-board-muted/30 p-6">
+                <h2 className="text-2xl font-bold text-board-text">{deptLabel(lang, dept.prefix, dept.name)}</h2>
+                <p className="text-base text-board-muted">
                   {dept.doctor}, {dept.room}
                 </p>
                 {paused ? (
-                  <p className="mt-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2 text-base font-semibold text-warn">
+                  <p className="mt-4 rounded-md border border-signal bg-signal-soft px-4 py-2 text-base font-semibold text-ink">
                     {t("pausedShort")}
                   </p>
                 ) : null}
                 <div className="mt-4">
-                  <p className="text-sm font-medium text-ink-2">{t("nowServing")}</p>
-                  <p className="tabular text-6xl font-bold tracking-tight text-accent-strong">{queue?.nowServing ?? "-"}</p>
+                  <p className="text-base font-medium text-board-muted">{t("nowServing")}</p>
+                  <p className="token-code tabular text-6xl text-signal lg:text-7xl">{queue?.nowServing ?? "-"}</p>
                 </div>
                 <div className="mt-4">
-                  <p className="text-sm font-medium text-ink-2">{t("nextUp")}</p>
+                  <p className="text-base font-medium text-board-muted">{t("nextUp")}</p>
                   {queue && queue.next.length > 0 ? (
-                    <ol className="mt-1 flex flex-wrap gap-2">
+                    <ol className="mt-1 flex flex-wrap gap-6">
                       {queue.next.slice(0, 3).map((c) => (
-                        <li key={c} className="tabular rounded-lg bg-surface px-4 py-2 text-xl font-semibold text-ink">
+                        <li key={c} className="token-code tabular text-3xl text-board-text">
                           {c}
                         </li>
                       ))}
                     </ol>
                   ) : (
-                    <p className="mt-1 text-base text-ink-2">-</p>
+                    <p className="mt-1 text-base text-board-muted">-</p>
                   )}
                 </div>
-                <p className="mt-auto pt-4 text-lg font-semibold text-ink">
+                <p className="mt-auto pt-4 text-lg font-semibold text-board-muted">
                   {empty ? t("nobody") : queue ? t("waitingN", { n: queue.waiting }) : "-"}
                 </p>
               </li>
@@ -122,6 +123,7 @@ export function QueueBoard() {
           })}
         </ul>
       )}
+      </div>
     </main>
   );
 }

@@ -41,6 +41,8 @@ export function usePoll<T>(url: string | null, intervalMs = 3000) {
         setState({ data: res.data, error: null, status: res.status, loading: false, updatedAt: Date.now() });
       } else {
         setState((prev) => ({ ...prev, error: res.error, status: res.status, loading: false }));
+        // Signed out or not found: stop polling until refresh() is called, so the console stays quiet.
+        if (res.status === 401 || res.status === 404) return;
       }
       timer = setTimeout(tick, intervalMs);
     };

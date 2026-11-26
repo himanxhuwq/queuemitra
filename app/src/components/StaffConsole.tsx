@@ -58,7 +58,7 @@ export function StaffConsole() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-ink">{t("staffTitle")}</h1>
-          <p className="text-sm text-ink-2">
+          <p className="text-sm text-muted">
             {t("live", { time: poll.updatedAt ? formatTimeWithSeconds(poll.updatedAt, lang) : "" })}
           </p>
         </div>
@@ -68,7 +68,7 @@ export function StaffConsole() {
             await postJSON("/api/staff/logout", {});
             void poll.refresh();
           }}
-          className="inline-flex h-12 items-center gap-2 rounded-lg border-2 border-ink px-4 font-semibold text-ink hover:bg-surface"
+          className="inline-flex h-12 items-center gap-2 rounded-md border-2 border-ink px-4 font-semibold text-ink hover:bg-paper"
         >
           <LockIcon />
           {t("signOut")}
@@ -79,8 +79,8 @@ export function StaffConsole() {
         {notice ? (
           <p
             role={notice.kind === "error" ? "alert" : "status"}
-            className={`mt-4 rounded-lg px-4 py-2 text-base font-medium ${
-              notice.kind === "error" ? "border border-danger bg-danger-soft text-danger" : "border border-accent-line bg-accent-soft text-accent-strong"
+            className={`mt-4 rounded-md px-4 py-2 text-base font-medium ${
+              notice.kind === "error" ? "border border-danger bg-danger-soft text-danger" : "border border-accent bg-accent-soft text-accent-strong"
             }`}
           >
             {notice.text}
@@ -109,7 +109,7 @@ export function StaffConsole() {
 
 function Main({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <main className={`mx-auto w-full flex-1 px-4 py-8 lg:px-6 ${wide ? "max-w-[1400px]" : "max-w-md"}`}>{children}</main>
+    <main className={`mx-auto w-full flex-1 px-4 py-8 lg:px-6 ${wide ? "max-w-7xl" : "max-w-md"}`}>{children}</main>
   );
 }
 
@@ -135,7 +135,7 @@ function PinLogin({ onSignedIn, networkError }: { onSignedIn: () => void; networ
   }
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-xl border border-line p-6 shadow-panel">
+    <form onSubmit={submit} noValidate className="rounded-md border border-line p-6 shadow-md">
       <h1 className="text-2xl font-bold tracking-tight text-ink">{t("staffTitle")}</h1>
       {networkError ? (
         <p role="alert" className="mt-4 text-base text-danger">
@@ -156,7 +156,7 @@ function PinLogin({ onSignedIn, networkError }: { onSignedIn: () => void; networ
           onChange={(e) => setPin(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "pin-err" : undefined}
-          className="tabular h-14 rounded-lg border-2 border-control px-4 text-xl tracking-widest text-ink"
+          className="tabular h-14 rounded-md border-2 border-line-strong px-4 text-xl tracking-widest text-ink"
         />
         {error ? (
           <p id="pin-err" role="alert" className="text-base font-medium text-danger">
@@ -167,7 +167,7 @@ function PinLogin({ onSignedIn, networkError }: { onSignedIn: () => void; networ
       <button
         type="submit"
         disabled={busy}
-        className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 text-lg font-semibold text-white hover:bg-accent-strong disabled:opacity-70"
+        className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-md bg-accent px-6 text-lg font-semibold text-white hover:bg-accent-strong disabled:opacity-70"
       >
         <LockIcon />
         {t("signIn")}
@@ -207,7 +207,7 @@ function WalkinForm({
           setPriority(false);
         }
       }}
-      className="mt-6 grid gap-4 rounded-xl border border-line bg-surface p-4 md:grid-cols-[2fr_1.5fr_auto_auto] md:items-end"
+      className="mt-6 grid gap-4 rounded-md border border-line bg-paper p-4 md:grid-cols-[2fr_1.5fr_auto_auto] md:items-end"
     >
       <div className="flex flex-col gap-2">
         <label htmlFor="wi-name" className="text-sm font-semibold text-ink">
@@ -221,7 +221,7 @@ function WalkinForm({
           autoComplete="off"
           aria-invalid={error || undefined}
           aria-describedby={error ? "wi-err" : undefined}
-          className="h-12 rounded-lg border-2 border-control bg-white px-4 text-base text-ink"
+          className="h-12 rounded-md border-2 border-line-strong bg-surface px-4 text-base text-ink"
         />
         {error ? (
           <p id="wi-err" className="text-sm font-medium text-danger">
@@ -237,7 +237,7 @@ function WalkinForm({
           id="wi-dept"
           value={dept}
           onChange={(e) => setDept(e.target.value)}
-          className="h-12 rounded-lg border-2 border-control bg-white px-2 text-base text-ink"
+          className="h-12 rounded-md border-2 border-line-strong bg-surface px-2 text-base text-ink"
         >
           {departments.map((q) => (
             <option key={q.dept.id} value={q.dept.id}>
@@ -253,7 +253,7 @@ function WalkinForm({
       <button
         type="submit"
         disabled={busy}
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-accent px-4 font-semibold text-white hover:bg-accent-strong disabled:opacity-70"
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-accent px-4 font-semibold text-white hover:bg-accent-strong disabled:opacity-70"
       >
         <PlusIcon />
         {t("addWalkin")}
@@ -269,14 +269,14 @@ function DeptPanel({ q, busy, act }: { q: StaffDeptQueue; busy: string | null; a
   const d = q.dept;
   const isBusy = (k: string) => busy === k;
   const small =
-    "inline-flex h-12 items-center gap-2 rounded-lg border-2 px-4 text-base font-semibold disabled:opacity-60";
+    "inline-flex h-12 items-center gap-2 rounded-md border-2 px-4 text-base font-semibold disabled:opacity-60";
 
   return (
-    <li className="rounded-xl border border-line bg-white p-6 shadow-panel">
+    <li className="rounded-md border border-line bg-surface p-6 shadow-md">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-ink">{deptLabel(lang, d.prefix, d.name)}</h2>
-          <p className="text-sm text-ink-2">
+          <p className="text-sm text-muted">
             {d.doctor}, {d.room}. {q.doneCount} {t("done").toLowerCase()}, {q.skippedCount} {t("skip").toLowerCase()}
           </p>
         </div>
@@ -284,7 +284,7 @@ function DeptPanel({ q, busy, act }: { q: StaffDeptQueue; busy: string | null; a
           type="button"
           disabled={isBusy(`pause-${d.id}`)}
           onClick={() => act(`pause-${d.id}`, "/api/staff/pause", { dept: d.id, paused: !d.paused })}
-          className={`${small} ${d.paused ? "border-warn bg-warn-soft text-warn" : "border-ink text-ink hover:bg-surface"}`}
+          className={`${small} ${d.paused ? "border-signal bg-signal-soft text-ink" : "border-ink text-ink hover:bg-paper"}`}
         >
           {d.paused ? <PlayIcon /> : <PauseIcon />}
           {d.paused ? t("resume") : t("pauseDoctor")}
@@ -292,19 +292,19 @@ function DeptPanel({ q, busy, act }: { q: StaffDeptQueue; busy: string | null; a
       </div>
 
       {d.paused ? (
-        <p className="mt-4 rounded-lg border border-warn-line bg-warn-soft px-4 py-2 text-base font-semibold text-warn">{t("pausedShort")}</p>
+        <p className="mt-4 rounded-md border border-signal bg-signal-soft px-4 py-2 text-base font-semibold text-ink">{t("pausedShort")}</p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center gap-4 rounded-lg bg-accent-soft p-4">
+      <div className="mt-4 flex flex-wrap items-center gap-4 rounded-md bg-accent-soft p-4">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-ink-2">{t("nowServing")}</p>
+          <p className="text-sm font-medium text-muted">{t("nowServing")}</p>
           {q.nowServing ? (
             <p className="text-ink">
               <span className="tabular text-4xl font-bold tracking-tight text-accent-strong">{q.nowServing.code}</span>{" "}
               <span className="text-lg font-semibold">{q.nowServing.forName ?? q.nowServing.name}</span>
             </p>
           ) : (
-            <p className="text-lg text-ink-2">{t("nobodyServing")}</p>
+            <p className="text-lg text-muted">{t("nobodyServing")}</p>
           )}
         </div>
         {q.nowServing ? (
@@ -313,7 +313,7 @@ function DeptPanel({ q, busy, act }: { q: StaffDeptQueue; busy: string | null; a
               type="button"
               disabled={isBusy(`done-${q.nowServing.code}`)}
               onClick={() => act(`done-${q.nowServing!.code}`, "/api/staff/done", { code: q.nowServing!.code })}
-              className={`${small} border-accent bg-white text-accent-strong hover:bg-accent-soft`}
+              className={`${small} border-accent bg-surface text-accent-strong hover:bg-accent-soft`}
             >
               <CheckIcon />
               {t("done")}
@@ -322,7 +322,7 @@ function DeptPanel({ q, busy, act }: { q: StaffDeptQueue; busy: string | null; a
               type="button"
               disabled={isBusy(`skip-${q.nowServing.code}`)}
               onClick={() => act(`skip-${q.nowServing!.code}`, "/api/staff/skip", { code: q.nowServing!.code })}
-              className={`${small} border-ink bg-white text-ink hover:bg-surface`}
+              className={`${small} border-ink bg-surface text-ink hover:bg-paper`}
             >
               <SkipIcon />
               {t("skip")}
@@ -335,17 +335,17 @@ function DeptPanel({ q, busy, act }: { q: StaffDeptQueue; busy: string | null; a
         type="button"
         disabled={isBusy(`next-${d.id}`) || q.waitingList.length === 0}
         onClick={() => act(`next-${d.id}`, "/api/staff/next", { dept: d.id })}
-        className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 text-lg font-semibold text-white hover:bg-accent-strong disabled:opacity-50"
+        className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-md bg-accent px-6 text-lg font-semibold text-white hover:bg-accent-strong disabled:opacity-50"
       >
         <NextIcon />
         {t("callNext")}
       </button>
 
       <h3 className="mt-6 text-base font-semibold text-ink">
-        {t("waitingList")} <span className="tabular text-ink-2">({q.waitingList.length})</span>
+        {t("waitingList")} <span className="tabular text-muted">({q.waitingList.length})</span>
       </h3>
       {q.waitingList.length === 0 ? (
-        <p className="mt-2 text-base text-ink-2">{t("nobody")}</p>
+        <p className="mt-2 text-base text-muted">{t("nobody")}</p>
       ) : (
         <ol className="mt-2 divide-y divide-line">
           {q.waitingList.map((row) => (
@@ -355,7 +355,7 @@ function DeptPanel({ q, busy, act }: { q: StaffDeptQueue; busy: string | null; a
                 <span className="block text-base font-medium text-ink">
                   {row.forName ? `${row.forName} (${row.name})` : row.name}
                 </span>
-                <span className="block text-sm text-ink-2">
+                <span className="block text-sm text-muted">
                   {formatTime(row.slotStart, lang)}, {row.source}, ...{row.phoneLast4}
                 </span>
               </span>
@@ -379,7 +379,7 @@ function DeptPanel({ q, busy, act }: { q: StaffDeptQueue; busy: string | null; a
                 type="button"
                 disabled={isBusy(`skip-${row.code}`)}
                 onClick={() => act(`skip-${row.code}`, "/api/staff/skip", { code: row.code })}
-                className={`${small} border-ink text-ink hover:bg-surface`}
+                className={`${small} border-ink text-ink hover:bg-paper`}
               >
                 <SkipIcon />
                 {t("skip")}

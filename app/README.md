@@ -83,6 +83,18 @@ instances, each would keep its own count.
   - The reply includes `actions[]`, one line per tool call (phone masked), which the Agent activity
     panel shows live.
 
+## Screens
+
+| Route | What it is |
+|---|---|
+| `/` | First visit: a big language chooser (বাংলা / हिंदी / English, saved for next time). Then: "Tap and speak" (voice, Chrome) or a 3-step form (doctor, then day and time, then name and phone) that ends on your token. The QueueMitra assistant floats on the right (open by default on desktop) with its **Agent activity** list showing every Gemini tool call. |
+| `/token/[code]` | The token ticket: huge number, people before you, about how many minutes, "Your turn is near" at 3 or fewer, "Your turn now" when called, a doctor-break notice, a "leave home at" helper and cancel. Refreshes every 3 s. |
+| `/queue` | Hall-screen board for every department: now seeing, next 3, waiting count. Refreshes every 3 s. |
+| `/staff` | PIN sign-in, then per department: Call next, Done, Skip, Priority, Pause/Resume doctor, and Add walk-in. Refreshes every 3 s. |
+
+Every patient-facing word comes from one dictionary, `src/lib/i18n.ts` (en, hi, bn); the emergency
+button (`tel:112`) is fixed on every page.
+
 ## Built with AI assistance (declared)
 
 This project was built with AI tools, as MLH rules require us to declare:
