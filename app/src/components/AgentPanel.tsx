@@ -82,7 +82,7 @@ function shortArgs(args: Record<string, unknown>, lang: Lang): string {
 
 // ---------- The assistant board (home hero) ----------
 
-export function AgentBoard({ onUseForm }: { onUseForm: () => void }) {
+export function AgentBoard({ onUseForm, stacked = false }: { onUseForm: () => void; stacked?: boolean }) {
   const { t, lang } = useLang();
   const voiceOk = useVoiceSupported();
 
@@ -185,16 +185,16 @@ export function AgentBoard({ onUseForm }: { onUseForm: () => void }) {
   const chips = [t("suggestion1"), t("suggestion2"), t("suggestion3")];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className={stacked ? "grid gap-6" : "grid gap-6 lg:grid-cols-5"}>
       {/* Board: conversation + input with the mic built in */}
       <section
         aria-label={t("agentTitle")}
-        className="flex min-h-96 flex-col overflow-hidden rounded-ticket bg-surface text-ink shadow-ticket lg:col-span-3"
+        className={`flex min-h-96 flex-col overflow-hidden rounded-ticket bg-surface text-ink ${stacked ? "border border-line lg:h-[34rem] lg:min-h-0" : "shadow-ticket lg:col-span-3"}`}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
+        <div className={`flex items-center justify-between gap-4 border-b border-line px-6 ${stacked ? "py-3" : "py-4"}`}>
           <div>
             <h2 className="font-display text-xl font-bold text-ink">{t("agentTitle")}</h2>
-            <p className="text-base text-muted">{t("agentSub")}</p>
+            <p className={stacked ? "text-sm text-muted" : "text-base text-muted"}>{t("agentSub")}</p>
           </div>
           {voiceOk ? (
             <label className="flex min-h-tap shrink-0 items-center gap-2 text-base text-muted">
@@ -234,7 +234,7 @@ export function AgentBoard({ onUseForm }: { onUseForm: () => void }) {
           </div>
         ) : null}
 
-        <div ref={listRef} className="max-h-96 min-h-48 flex-1 space-y-4 overflow-y-auto px-6 py-6" aria-live="polite">
+        <div ref={listRef} className={`max-h-96 min-h-48 flex-1 space-y-4 overflow-y-auto px-6 ${stacked ? "py-4 lg:max-h-none lg:min-h-0" : "py-6"}`} aria-live="polite">
           <div className="flex justify-start">
             <p className="max-w-[88%] rounded-md bg-accent-soft px-4 py-2 text-body text-ink">{t("greeting")}</p>
           </div>
@@ -276,13 +276,13 @@ export function AgentBoard({ onUseForm }: { onUseForm: () => void }) {
         </div>
 
         {msgs.length === 0 ? (
-          <div className="flex flex-wrap gap-2 px-6 pb-4">
+          <div className={`flex flex-wrap gap-2 px-6 ${stacked ? "pb-3" : "pb-4"}`}>
             {chips.map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => void send(c)}
-                className="qm-transition min-h-tap rounded-md border-2 border-accent bg-surface px-4 py-2 text-left text-base font-semibold text-accent-strong hover:bg-accent-soft"
+                className={`qm-transition rounded-md border-2 border-accent bg-surface px-4 text-left font-semibold text-accent-strong hover:bg-accent-soft ${stacked ? "min-h-11 py-1 text-sm" : "min-h-tap py-2 text-base"}`}
               >
                 {c}
               </button>
@@ -334,7 +334,7 @@ export function AgentBoard({ onUseForm }: { onUseForm: () => void }) {
             </button>
           </div>
           {voiceOk ? (
-            <p className="mt-2 text-base text-muted">{listening ? t("listening") : `${t("speakBtn")}: ${t("speakHint")}`}</p>
+            <p className={`mt-2 text-base text-muted ${stacked && !listening ? "lg:hidden" : ""}`}>{listening ? t("listening") : `${t("speakBtn")}: ${t("speakHint")}`}</p>
           ) : null}
           {micError ? (
             <p role="alert" className="mt-2 text-base font-medium text-danger">
@@ -348,7 +348,7 @@ export function AgentBoard({ onUseForm }: { onUseForm: () => void }) {
       <section
         aria-labelledby="gemini-work"
         data-surface="dark"
-        className="flex flex-col rounded-ticket border border-board-muted/30 p-6 lg:col-span-2"
+        className={`flex flex-col rounded-ticket border border-board-muted/30 ${stacked ? "bg-board p-5 text-board-text" : "p-6 lg:col-span-2"}`}
       >
         <div className="flex items-center justify-between gap-4">
           <h2 id="gemini-work" className="font-mono text-base font-semibold text-signal">
@@ -357,7 +357,7 @@ export function AgentBoard({ onUseForm }: { onUseForm: () => void }) {
           <span className="tabular font-mono text-base text-board-muted">{t("stepsN", { n: activity.length })}</span>
         </div>
         {activity.length === 0 && !sending ? (
-          <p className="mt-6 text-body text-board-muted">{t("timelineEmpty")}</p>
+          <p className={`${stacked ? "mt-3" : "mt-6"} text-body text-board-muted`}>{t("timelineEmpty")}</p>
         ) : (
           <ol ref={timelineRef} className="mt-6 max-h-96 space-y-4 overflow-y-auto" aria-live="polite">
             {activity.map((a, i) => (

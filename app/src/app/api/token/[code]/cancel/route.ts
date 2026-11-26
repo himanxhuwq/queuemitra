@@ -1,5 +1,6 @@
 import { cancelInputSchema, tokenCodeSchema } from "@/lib/contracts";
-import { globalRateLimit, handleError, json, parse, rateLimit, readBody } from "@/server/http";
+import { clientIp, globalRateLimit, handleError, json, parse, rateLimit, readBody } from "@/server/http";
+import { requireVerifiedPhone } from "@/server/otp";
 import { cancelToken } from "@/server/store";
 
 export async function POST(request: Request, ctx: RouteContext<"/api/token/[code]/cancel">): Promise<Response> {
@@ -9,6 +10,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/token/[code
     const { code } = await ctx.params;
     const tokenCode = parse(tokenCodeSchema, decodeURIComponent(code));
     const input = await readBody(request, cancelInputSchema);
+    requireVerifiedPhone(clientIp(request), input.phone);
     cancelToken(tokenCode, input.phone);
     return json({ ok: true });
   } catch (error) {

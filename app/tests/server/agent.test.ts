@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleAgent, MAX_TOOL_ROUNDS, maskPhonesInText, runTool } from "@/server/agent";
 import { EMERGENCY, OFFLINE } from "@/server/agent-text";
 import { acquireGeminiSlot, GeminiFailure, type Generate, type ModelTurn } from "@/server/gemini";
+import { issueOtp, resetOtp, verifyOtp } from "@/server/otp";
 import { resetRateLimits } from "@/server/rate-limit";
 import { getTokenView, resetStore } from "@/server/store";
 import { isEmergency } from "@/server/agent-text";
@@ -61,7 +62,17 @@ describe("agent safety", () => {
 });
 
 describe("agent tools", () => {
+  it("refuses to book until the mobile number is verified with a code", () => {
+    resetOtp();
+    const outcome = runTool({ name: "book_appointment", args: { name: "Sample Patient", phone: "9876543210", dept: "ENT", slotStart: SLOT } });
+    expect(outcome.action.ok).toBe(false);
+    expect(outcome.action.summary).toMatch(/verify/i);
+    expect(() => getTokenView("E-1")).toThrow();
+  });
+
   it("checks slots, books, and masks the phone in actions and the reply", async () => {
+    resetOtp();
+    verifyOtp("agent", "9876543210", issueOtp("agent", "9876543210"));
     const generate = scripted(
       call("check_slots", { dept: "ENT", date: "2026-11-26" }),
       call("book_appointment", { name: "Sample Patient", phone: "9876543210", dept: "ENT", slotStart: SLOT }),

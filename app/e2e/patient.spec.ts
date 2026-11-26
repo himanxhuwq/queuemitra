@@ -6,20 +6,19 @@ test.describe("language", () => {
     await page.goto("/");
     for (const n of [/বাংলা/, /हिंदी/, /English/]) await expect(page.getByRole("button", { name: n })).toBeVisible();
     await page.getByRole("button", { name: /বাংলা/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: t("bn", "homeTitle") })).toBeVisible();
+    await expect(page.locator('main a[href="/book"]')).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: t("bn", "homeTitle") })).toBeVisible();
+    await expect(page.locator('main a[href="/book"]')).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "bn");
     await expect(page.getByRole("button", { name: /English/ })).toHaveCount(0);
   });
 });
 
 test("AC-02 switching to Hindi changes labels, html lang, token page and board", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: t("en", "homeTitle") })).toBeVisible();
+  await page.goto("/book");
+  await expect(page.getByRole("heading", { name: t("en", "step1Title") })).toBeVisible();
   await page.getByLabel("Language").selectOption("hi");
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
-  await expect(page.getByRole("heading", { level: 1, name: t("hi", "homeTitle") })).toBeVisible();
   await expect(page.getByRole("heading", { name: t("hi", "step1Title") })).toBeVisible();
   await expect(page.getByRole("heading", { name: t("hi", "departments") })).toBeVisible();
   await page.goto("/token/E-1");
@@ -32,7 +31,7 @@ test("AC-02 switching to Hindi changes labels, html lang, token page and board",
 
 test.describe("form booking", () => {
   async function toStep3(page: import("@playwright/test").Page, prefix = "E") {
-    await page.goto("/");
+    await page.goto("/book");
     const book = page.locator("#book");
     await book.getByRole("button", { name: new RegExp(dept("en", prefix).replace(/[()]/g, "\\$&")) }).click();
     await book.getByText(t("en", "tomorrow"), { exact: true }).click();
@@ -71,7 +70,7 @@ test.describe("form booking", () => {
       body.slots = body.slots.map((s: { start: string; left: number }, i: number) => ({ ...s, left: i === 0 ? 0 : s.left }));
       await route.fulfill({ response: res, json: body });
     });
-    await page.goto("/");
+    await page.goto("/book");
     const book = page.locator("#book");
     await book.getByRole("button", { name: /ENT/ }).click();
     await book.getByText(t("en", "tomorrow"), { exact: true }).click();
@@ -137,7 +136,7 @@ test.describe("assistant", () => {
   for (const [lang, msg] of [["en", "chest pain"], ["en", "accident, lots of bleeding"], ["bn", "বুকে ব্যথা"], ["hi", "सांस नहीं आ रही"]] as const) {
     test(`AC-16 emergency '${msg}' -> 112 block, no booking`, async ({ page }) => {
       await page.addInitScript((l) => window.localStorage.setItem("qm-lang", l), lang);
-      await page.goto("/");
+      await page.goto("/book");
       const box = await openAgent(page, lang);
       const resP = page.waitForResponse((r) => r.url().endsWith("/api/agent"));
       await box.fill(msg);
@@ -164,7 +163,7 @@ test.describe("assistant", () => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     await page.addInitScript(() => window.localStorage.setItem("qm-lang", "hi"));
-    await page.goto("/");
+    await page.goto("/book");
     const box = await openAgent(page, "hi");
     await box.fill("मुझे कल ENT डॉक्टर चाहिए");
     await box.press("Enter");
@@ -179,7 +178,7 @@ test.describe("assistant", () => {
 
   test("AC-19 too many assistant messages -> friendly 'Too many messages', page keeps working", async ({ page }, info) => {
     test.skip(!["chrome-desktop", "safari-iphone"].includes(info.project.name), "two projects are enough");
-    await page.goto("/");
+    await page.goto("/book");
     for (let i = 0; i < 8; i++) await page.request.post("/api/agent", { data: { messages: [{ role: "user", text: `hello ${i}` }], lang: "en" } });
     const box = await openAgent(page);
     await box.fill("hello again");
@@ -195,7 +194,7 @@ test.describe("assistant", () => {
 
 test("AC-20 phone 98xxxx3210 never appears in full (token page, token JSON, staff screen + JSON, agent JSON)", async ({ page }) => {
   const phone = randomPhone("3210");
-  await page.goto("/");
+  await page.goto("/book");
   const book = page.locator("#book");
   // today (General OPD is open till 21:00) so the token shows on today's staff list
   await book.getByRole("button", { name: /General OPD/ }).click();

@@ -17,6 +17,8 @@ export const LIMITS = {
   bookGlobal: 60, // all visitors together
   cancel: 10,
   cancelGlobal: 60, // all visitors together
+  otp: 6,
+  otpGlobal: 60, // all visitors together (each send may cost an SMS)
   staffLogin: 5,
   login: 5,
   signup: 5,

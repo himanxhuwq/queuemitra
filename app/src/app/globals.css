@@ -96,3 +96,6 @@ h2 {
     radial-gradient(circle 12px at 0 0, transparent 11.5px, #000 12px) left / 51% 100% no-repeat,
     radial-gradient(circle 12px at 100% 0, transparent 11.5px, #000 12px) right / 51% 100% no-repeat;
 }
+
+/* Readability (Himanshu: "can't see the type properly"): scale every rem-based size up 12.5% (16px -> 18px body). */
+html { font-size: 112.5%; }

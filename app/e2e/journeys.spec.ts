@@ -12,7 +12,9 @@ test.describe("journeys", () => {
     // tap 1: language
     await page.getByRole("button", { name: /বাংলা/ }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "bn");
-    await expect(page.getByRole("heading", { level: 1, name: t("bn", "homeTitle") })).toBeVisible();
+    // landing: the big "Book an appointment" button
+    await page.locator('main a[href="/book"]').click();
+    await expect(page).toHaveURL(/\/book$/);
     // tap 2: department (form step 1)
     const book = page.locator("#book");
     await book.getByRole("button", { name: new RegExp(dept("bn", "G")) }).click();
@@ -34,6 +36,7 @@ test.describe("journeys", () => {
   test("journey: 'chest pain' in the assistant shows the 112 emergency block", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: /English/ }).click();
+    await page.goto("/book");
     const box = await openAgent(page);
     await box.fill("I have chest pain");
     await page.getByRole("button", { name: "Send" }).click();

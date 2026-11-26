@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { phoneSchema, type OkResponse, type TokenResponse } from "@/lib/contracts";
+import { phoneSchema, type OkResponse, type OtpSendResponse, type TokenResponse } from "@/lib/contracts";
 import { deptLabel } from "@/lib/i18n";
 import { postJSON } from "./api";
 import { errorKey, formatTime, formatTimeWithSeconds } from "./format";
@@ -185,16 +185,49 @@ function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [otpFor, setOtpFor] = useState<string | null>(null);
+  const [otp, setOtp] = useState("");
+  const [demoCode, setDemoCode] = useState<string | null>(null);
+
+  async function sendCode(clean: string) {
+    setBusy(true);
+    setError(null);
+    const res = await postJSON<OtpSendResponse>("/api/otp/send", { phone: clean });
+    setBusy(false);
+    if (!res.ok) {
+      setError(t(errorKey(res.status)));
+      return;
+    }
+    setOtpFor(clean);
+    setOtp("");
+    setDemoCode(res.data.demoCode ?? null);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!phoneSchema.safeParse(phone).success) {
+    const parsed = phoneSchema.safeParse(phone);
+    if (!parsed.success) {
       setError(t("errPhone"));
+      return;
+    }
+    const clean = parsed.data;
+    if (otpFor !== clean) {
+      await sendCode(clean);
+      return;
+    }
+    if (!/^\d{6}$/.test(otp)) {
+      setError(t("errOtp"));
       return;
     }
     setBusy(true);
     setError(null);
-    const res = await postJSON<OkResponse>(`/api/token/${encodeURIComponent(code)}/cancel`, { phone });
+    const check = await postJSON<unknown>("/api/otp/verify", { phone: clean, code: otp });
+    if (!check.ok) {
+      setBusy(false);
+      setError(check.status === 400 ? t("otpWrong") : t(errorKey(check.status)));
+      return;
+    }
+    const res = await postJSON<OkResponse>(`/api/token/${encodeURIComponent(code)}/cancel`, { phone: clean });
     setBusy(false);
     if (!res.ok) {
       setError(res.status === 400 || res.status === 401 || res.status === 403 ? t("errPhone") : t(errorKey(res.status)));
@@ -217,11 +250,33 @@ function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
           autoComplete="tel-national"
           maxLength={14}
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => {
+            setPhone(e.target.value);
+            setOtpFor(null);
+            setDemoCode(null);
+          }}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "cancel-err" : undefined}
           className="tabular h-14 rounded-md border-2 border-line-strong px-4 text-lg text-ink"
         />
+        {otpFor ? (
+          <>
+            <label htmlFor="cancel-otp" className="mt-2 text-base text-ink">
+              {t("otpLabel")} (••{otpFor.slice(-4)})
+            </label>
+            <input
+              id="cancel-otp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+              className="tabular h-14 w-full max-w-60 rounded-md border-2 border-line-strong px-4 font-mono text-2xl tracking-[0.4em] text-ink"
+            />
+            {demoCode ? <p className="text-sm font-medium text-ink">{t("otpDemo", { code: demoCode })}</p> : null}
+          </>
+        ) : null}
         {error ? (
           <p id="cancel-err" role="alert" className="text-base font-medium text-danger">
             {error}
@@ -233,7 +288,7 @@ function CancelToken({ code, onDone }: { code: string; onDone: () => void }) {
           className="mt-2 inline-flex h-12 w-fit items-center gap-2 rounded-md border-2 border-danger px-4 font-semibold text-danger hover:bg-danger-soft disabled:opacity-60"
         >
           <CloseIcon />
-          {t("cancelBtn")}
+          {otpFor ? t("cancelBtn") : t("otpSend")}
         </button>
       </form>
     </details>

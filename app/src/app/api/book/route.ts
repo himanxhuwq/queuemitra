@@ -1,6 +1,7 @@
 import { bookInputSchema } from "@/lib/contracts";
 import { patientId } from "@/server/auth";
-import { globalRateLimit, handleError, json, rateLimit, readBody } from "@/server/http";
+import { clientIp, globalRateLimit, handleError, json, rateLimit, readBody } from "@/server/http";
+import { requireVerifiedPhone } from "@/server/otp";
 import { bookToken } from "@/server/store";
 
 export async function POST(request: Request): Promise<Response> {
@@ -8,6 +9,7 @@ export async function POST(request: Request): Promise<Response> {
     rateLimit(request, "book");
     globalRateLimit("bookGlobal");
     const input = await readBody(request, bookInputSchema);
+    requireVerifiedPhone(clientIp(request), input.phone);
     const token = bookToken({
       name: input.name,
       phone: input.phone,

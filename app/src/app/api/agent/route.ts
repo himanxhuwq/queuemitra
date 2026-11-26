@@ -24,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
       countAgent("fallbackReplies");
       return json({ error: SLOW_DOWN[lang], reply: SLOW_DOWN[lang], actions: [] }, 429);
     }
-    const result = await handleAgent(input, geminiFromEnv(), patientId(request));
+    const result = await handleAgent(input, geminiFromEnv(), patientId(request), clientIp(request));
     if (result.status !== 200) countAgent("fallbackReplies");
     if ("emergency" in result.body && result.body.emergency) countAgent("emergencyRedirects");
     return json(result.body, result.status);

@@ -21,7 +21,7 @@ test("EXP keyboard only: skip link, language, form step 1 -> 2 -> 3 with visible
   // Safari moves Tab only between form controls unless the user turns on "Press Tab to highlight
   // each item"; Option+Tab reaches links, so WebKit uses it here.
   const tab = info.project.name.startsWith("safari") ? "Alt+Tab" : "Tab";
-  await page.goto("/");
+  await page.goto("/book");
   await page.keyboard.press(tab);
   const skip = page.getByRole("link", { name: "Skip to main content" });
   await expect(skip).toBeFocused();
@@ -47,7 +47,7 @@ test("EXP keyboard only: skip link, language, form step 1 -> 2 -> 3 with visible
 
 test("EXP form step 2 (day chips) causes no sideways scroll on a phone", async ({ page }, info) => {
   test.skip(!/phone|iphone/.test(info.project.name), "phone widths only");
-  await page.goto("/");
+  await page.goto("/book");
   await page.locator("#book").getByRole("button", { name: /ENT/ }).click();
   await expect(page.locator("#book").getByText("Tomorrow", { exact: true })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth));

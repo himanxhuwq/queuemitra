@@ -5,28 +5,28 @@ import { usePathname } from "next/navigation";
 import { Suspense, useSyncExternalStore } from "react";
 import { LANGS, LANG_NAMES, type Lang } from "@/lib/i18n";
 import { useLang } from "./LanguageProvider";
+import { AccountLinks } from "./AuthScreens";
 import { PhoneIcon } from "./icons";
 
 const NAV = [
-  { href: "/", key: "navHome" },
+  { href: "/book", key: "navHome" },
+  { href: "/track", key: "navTrack" },
   { href: "/queue", key: "navQueue" },
-  { href: "/staff", key: "navStaff" },
-  { href: "/admin", key: "navAdmin" },
 ] as const;
 
-function NavLinks({ pathname }: { pathname: string | null }) {
+function NavLinks({ pathname, className = "" }: { pathname: string | null; className?: string }) {
   const { t } = useLang();
   return (
-    <nav aria-label="Main" className="flex min-w-0 items-center gap-1">
+    <nav aria-label="Main" className={`min-w-0 items-center gap-1 ${className}`}>
       {NAV.map((item) => {
-        const active = pathname !== null && (item.href === "/" ? pathname === "/" : pathname.startsWith(item.href));
+        const active = pathname !== null && pathname.startsWith(item.href);
         return (
           <Link
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={`qm-transition min-h-tap items-center whitespace-nowrap rounded-md px-2 text-base font-medium sm:px-4 ${
-              item.href === "/staff" || item.href === "/admin" ? "hidden sm:inline-flex" : "inline-flex"
+              "inline-flex"
             } ${
               active ? "bg-accent-soft text-accent-strong" : "text-muted hover:bg-paper hover:text-ink"
             }`}
@@ -39,9 +39,9 @@ function NavLinks({ pathname }: { pathname: string | null }) {
   );
 }
 
-function ActiveNav() {
+function ActiveNav({ className }: { className: string }) {
   const pathname = usePathname();
-  return <NavLinks pathname={pathname} />;
+  return <NavLinks pathname={pathname} className={className} />;
 }
 
 export function SiteHeader() {
@@ -62,17 +62,20 @@ export function SiteHeader() {
           </span>
           <span className="hidden text-lg sm:inline">{t("appName")}</span>
         </Link>
-        <Suspense fallback={<NavLinks pathname={null} />}>
-          <ActiveNav />
+        <Suspense fallback={<NavLinks pathname={null} className="hidden md:flex" />}>
+          <ActiveNav className="hidden md:flex" />
         </Suspense>
         <a
           href="tel:112"
-          className="qm-transition ml-auto hidden min-h-tap items-center gap-2 rounded-md bg-danger px-4 font-display text-lg font-bold text-white hover:opacity-90 lg:inline-flex"
+          className="qm-transition ml-auto hidden min-h-tap items-center gap-2 whitespace-nowrap rounded-md bg-danger px-4 font-display text-lg font-bold text-white hover:opacity-90 xl:inline-flex"
         >
           <PhoneIcon />
-          {t("emergencyTop")} {t("emergencyMain")}
+          {t("emergencyShort")}
         </a>
-        <label className="ml-auto flex items-center gap-2 lg:ml-0">
+        <span className="ml-auto hidden sm:inline xl:ml-0">
+          <AccountLinks />
+        </span>
+        <label className="ml-auto flex items-center gap-2 sm:ml-0">
           <span className="sr-only">{t("language")}</span>
           <select
             value={lang}
@@ -87,18 +90,23 @@ export function SiteHeader() {
           </select>
         </label>
       </div>
+      <div className="border-t border-line px-2 md:hidden">
+        <Suspense fallback={<NavLinks pathname={null} className="flex justify-between" />}>
+          <ActiveNav className="flex justify-between" />
+        </Suspense>
+      </div>
     </header>
   );
 }
 
-/** Fixed emergency exit on phones and tablets (full-width bottom bar). On desktop it sits in the sticky header. */
+/** Fixed emergency exit on phones and tablets (full-width bottom bar). On wide screens it sits in the sticky header. */
 export function EmergencyButton() {
   const { t } = useLang();
   return (
     <a
       href="tel:112"
       aria-label={`${t("emergencyTop")} ${t("emergencyMain")}`}
-      className="qm-transition fixed inset-x-0 bottom-0 z-50 flex h-14 items-center justify-center gap-2 bg-danger px-4 text-white shadow-float hover:opacity-90 lg:hidden"
+      className="qm-transition fixed inset-x-0 bottom-0 z-50 flex h-14 items-center justify-center gap-2 bg-danger px-4 text-white shadow-float hover:opacity-90 xl:hidden"
     >
       <PhoneIcon className="size-6 shrink-0" />
       <span className="flex flex-col font-display leading-tight sm:flex-row sm:gap-2">

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { nameSchema, phoneSchema, type BookResponse, type Department, type SlotsResponse } from "@/lib/contracts";
+import { nameSchema, phoneSchema, type BookResponse, type Department, type OtpSendResponse, type SlotsResponse } from "@/lib/contracts";
 import { deptLabel } from "@/lib/i18n";
 import { getJSON, postJSON } from "./api";
 import { errorKey, formatTime, nextDays } from "./format";
@@ -31,6 +31,12 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
   const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean; forName?: boolean }>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // One-time code: sent for this number, typed code, demo code shown when no SMS gateway is set.
+  const [otpFor, setOtpFor] = useState<string | null>(null);
+  const [otp, setOtp] = useState("");
+  const [otpErr, setOtpErr] = useState<string | null>(null);
+  const [demoCode, setDemoCode] = useState<string | null>(null);
+  const [verifiedFor, setVerifiedFor] = useState<string | null>(null);
 
   const [searching, setSearching] = useState(false);
   const [noneThisWeek, setNoneThisWeek] = useState(false);
@@ -124,8 +130,34 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
       document.getElementById(first)?.focus();
       return;
     }
-    setSending(true);
+    const cleanPhone = phoneSchema.parse(phone);
     setServerError(null);
+    setOtpErr(null);
+
+    // 1) no code yet for this number: send one and show the code box
+    if (verifiedFor !== cleanPhone && otpFor !== cleanPhone) {
+      await sendCode(cleanPhone);
+      return;
+    }
+    // 2) code box shown: check the code first
+    if (verifiedFor !== cleanPhone) {
+      if (!/^\d{6}$/.test(otp.trim())) {
+        setOtpErr(t("errOtp"));
+        document.getElementById("bk-otp")?.focus();
+        return;
+      }
+      setSending(true);
+      const check = await postJSON<unknown>("/api/otp/verify", { phone: cleanPhone, code: otp.trim() });
+      if (!check.ok) {
+        setSending(false);
+        setOtpErr(check.status === 400 ? t("otpWrong") : t(errorKey(check.status)));
+        document.getElementById("bk-otp")?.focus();
+        return;
+      }
+      setVerifiedFor(cleanPhone);
+    }
+    // 3) verified: book
+    setSending(true);
     const res = await postJSON<BookResponse>("/api/book", {
       name: name.trim(),
       phone,
@@ -144,6 +176,21 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
       setSlot(null);
       goTo(2);
     }
+  }
+
+  async function sendCode(cleanPhone: string) {
+    setSending(true);
+    setOtpErr(null);
+    const res = await postJSON<OtpSendResponse>("/api/otp/send", { phone: cleanPhone });
+    setSending(false);
+    if (!res.ok) {
+      setOtpErr(t(errorKey(res.status)));
+      return;
+    }
+    setOtpFor(cleanPhone);
+    setOtp("");
+    setDemoCode(res.data.demoCode ?? null);
+    requestAnimationFrame(() => document.getElementById("bk-otp")?.focus());
   }
 
   const openSlots =
@@ -358,7 +405,12 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
               inputMode="numeric"
               autoComplete="tel-national"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setOtpFor(null);
+                setDemoCode(null);
+                setOtpErr(null);
+              }}
               maxLength={14}
               aria-invalid={errors.phone || undefined}
               aria-describedby={errors.phone ? "bk-phone-err bk-phone-hint" : "bk-phone-hint"}
@@ -373,6 +425,47 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
               </p>
             ) : null}
           </div>
+
+          {otpFor && verifiedFor !== otpFor ? (
+            <div className="flex flex-col gap-2 rounded-md border-2 border-accent/40 bg-accent-soft p-4">
+              <label htmlFor="bk-otp" className="text-base font-semibold text-ink">
+                {t("otpLabel")} (••{otpFor.slice(-4)})
+              </label>
+              <input
+                id="bk-otp"
+                name="otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => {
+                  setOtp(e.target.value.replace(/\D/g, ""));
+                  setOtpErr(null);
+                }}
+                aria-invalid={otpErr ? true : undefined}
+                aria-describedby={otpErr ? "bk-otp-err" : undefined}
+                className="tabular h-14 w-full max-w-60 rounded-md border-2 border-line-strong bg-surface px-4 font-mono text-2xl tracking-[0.4em] text-ink aria-invalid:border-danger"
+              />
+              {demoCode ? (
+                <p className="text-sm font-medium text-ink">{t("otpDemo", { code: demoCode })}</p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => otpFor && sendCode(otpFor)}
+                disabled={sending}
+                className="self-start text-base font-semibold text-accent-strong underline underline-offset-4 disabled:opacity-60"
+              >
+                {t("otpResend")}
+              </button>
+            </div>
+          ) : null}
+          {otpErr ? (
+            <p id="bk-otp-err" role="alert" className="text-base font-medium text-danger">
+              {otpErr}
+            </p>
+          ) : null}
 
           <label className="flex min-h-12 cursor-pointer items-center gap-4 rounded-md px-1">
             <input
@@ -413,7 +506,13 @@ export function BookingWizard({ departments }: { departments: Department[] }) {
             className="qm-transition inline-flex h-tap-lg w-full items-center justify-center gap-2 rounded-md bg-accent px-6 text-xl font-semibold text-white hover:bg-accent-strong active:translate-y-px disabled:bg-line disabled:text-muted"
           >
             {sending ? <ClockIcon className="size-6 qm-pulse" /> : <TicketIcon />}
-            {sending ? t("sending") : t("getToken")}
+            {sending
+              ? t("sending")
+              : verifiedFor && verifiedFor === otpFor
+                ? t("getToken")
+                : otpFor
+                  ? t("otpVerifyBook")
+                  : t("otpSend")}
           </button>
           <p className="sr-only" aria-live="polite">
             {sending ? t("sending") : ""}

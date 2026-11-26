@@ -32,7 +32,7 @@
 
   /* Text */
   --color-ink: #102A27;            /* text: 13.84:1 paper, 15.19:1 surface, 8.40:1 on marigold (AAA) */
-  --color-muted: #4B605C;          /* secondary text: 6.12:1 paper, 6.72:1 surface. NOT on marigold (3.71:1) */
+  --color-muted: #34463F;          /* secondary text: 6.12:1 paper, 6.72:1 surface. NOT on marigold (3.71:1) */
 
   /* Ink 1: teal, the only interaction colour */
   --color-accent: #0F766E;         /* buttons, links, selected: white on it 5.47:1; as text on paper 4.99:1 */

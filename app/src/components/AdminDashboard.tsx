@@ -132,12 +132,12 @@ export function AdminDashboard() {
     return (
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-16">
         <h1 className="font-display text-3xl font-bold text-ink">Admin dashboard</h1>
-        <p className="mt-4 text-body text-muted">Sign in at the staff desk with your PIN first. You stay signed in here.</p>
+        <p className="mt-4 text-body text-muted">Sign in with your hospital account to manage tokens.</p>
         <Link
-          href="/staff"
+          href="/login"
           className="mt-6 inline-flex h-tap-lg items-center rounded-md bg-accent px-6 text-lg font-semibold text-white hover:bg-accent-strong"
         >
-          Go to staff sign-in
+          Sign in
         </Link>
       </main>
     );

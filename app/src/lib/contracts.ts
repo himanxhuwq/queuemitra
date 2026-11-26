@@ -153,6 +153,12 @@ export type BookInput = z.input<typeof bookInputSchema>;
 
 export const cancelInputSchema = z.object({ phone: phoneSchema });
 
+// One-time code for the mobile number (see src/server/otp.ts).
+export const otpSendSchema = z.object({ phone: phoneSchema });
+export const otpVerifySchema = z.object({ phone: phoneSchema, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code") });
+export type OtpSendResponse = { sent: true; demoCode?: string };
+export type OtpVerifyResponse = { verified: true };
+
 export const queueQuerySchema = z.object({ dept: deptIdSchema });
 
 export const agentInputSchema = z.object({

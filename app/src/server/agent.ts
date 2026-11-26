@@ -26,6 +26,7 @@ import {
 import { acquireGeminiSlot, GeminiFailure, type Generate } from "@/server/gemini";
 import { countAgent } from "@/server/agent-stats";
 import { takeToken } from "@/server/rate-limit";
+import { deliverOtp, issueOtp, otpDemoMode, requireVerifiedPhone, verifyOtp } from "@/server/otp";
 import {
   bookToken,
   cancelToken,
@@ -84,6 +85,24 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
     },
   },
   {
+    name: "send_phone_code",
+    description: "Sends a 6-digit one-time code to the user's mobile number. Required before book_appointment or cancel_booking.",
+    parametersJsonSchema: {
+      type: "object",
+      properties: { phone: { type: "string", description: "10-digit Indian mobile number" } },
+      required: ["phone"],
+    },
+  },
+  {
+    name: "verify_phone_code",
+    description: "Checks the 6-digit code the user typed. After it succeeds, the number can be used to book or cancel.",
+    parametersJsonSchema: {
+      type: "object",
+      properties: { phone: { type: "string" }, code: { type: "string", description: "The 6 digits the user typed" } },
+      required: ["phone", "code"],
+    },
+  },
+  {
     name: "get_queue_status",
     description: "Live status of a token: position, estimated wait, whether the doctor is on a break.",
     parametersJsonSchema: {
@@ -127,6 +146,8 @@ const TOOL_ARGS = {
     slotStart: z.iso.datetime({ offset: true }),
     forName: optionalNameArg,
   }),
+  send_phone_code: z.object({ phone: phoneArg }),
+  verify_phone_code: z.object({ phone: phoneArg, code: z.string().trim().regex(/^\d{6}$/, "The code has 6 digits") }),
   get_queue_status: z.object({ code: tokenCodeSchema }),
   cancel_booking: z.object({ code: tokenCodeSchema, phone: phoneArg }),
 };
@@ -149,10 +170,11 @@ function isToolName(name: string): name is ToolName {
 }
 
 /** Validates the model's arguments with zod, then runs the same store function the public routes use. */
-export function runTool(call: FunctionCall, userId?: string): ToolOutcome {
+export function runTool(call: FunctionCall, userId?: string, visitor = "agent"): ToolOutcome {
   const name = call.name ?? "";
   const rawArgs = (call.args ?? {}) as Record<string, unknown>;
   const args = maskedArgs(rawArgs);
+  if (name === "verify_phone_code" && "code" in args) args.code = "••••••";
   const fail = (message: string): ToolOutcome => ({
     action: { tool: name, args, ok: false, summary: message },
     response: { ok: false, error: message },
@@ -163,14 +185,14 @@ export function runTool(call: FunctionCall, userId?: string): ToolOutcome {
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid details");
 
   try {
-    return execute(name, parsed.data, args, userId);
+    return execute(name, parsed.data, args, userId, visitor);
   } catch (error) {
     if (error instanceof QueueError) return fail(error.message);
     throw error;
   }
 }
 
-function execute(name: ToolName, data: Record<string, unknown>, args: Record<string, unknown>, userId?: string): ToolOutcome {
+function execute(name: ToolName, data: Record<string, unknown>, args: Record<string, unknown>, userId: string | undefined, visitor: string): ToolOutcome {
   const ok = (summary: string, response: Record<string, unknown>, token?: TokenView): ToolOutcome => ({
     action: { tool: name, args, ok: true, summary },
     response: { ok: true, ...response },
@@ -190,8 +212,25 @@ function execute(name: ToolName, data: Record<string, unknown>, args: Record<str
     }
     case "book_appointment": {
       const input = data as z.output<typeof TOOL_ARGS.book_appointment>;
+      requireVerifiedPhone(visitor, input.phone);
       const token = bookToken({ ...input, deptId: input.dept, source: "agent", userId });
       return ok(`Booked ${token.code} for ${token.deptName} at ${istClock(token.slotStart)}`, { token }, token);
+    }
+    case "send_phone_code": {
+      const input = data as z.output<typeof TOOL_ARGS.send_phone_code>;
+      const code = issueOtp(visitor, input.phone);
+      const last4 = input.phone.slice(-4);
+      if (otpDemoMode()) {
+        // Demo: no SMS gateway, so the code shows in the "Gemini at work" panel (never sent to the model).
+        return ok(`Code for ••${last4} (demo, no SMS sent): ${code}`, { sentTo: `••${last4}`, demo: true, note: "Demo mode: no SMS is sent; the code is shown on the user's screen." });
+      }
+      void deliverOtp(input.phone, code);
+      return ok(`Code sent to ••${last4}`, { sentTo: `••${last4}` });
+    }
+    case "verify_phone_code": {
+      const input = data as z.output<typeof TOOL_ARGS.verify_phone_code>;
+      verifyOtp(visitor, input.phone, input.code);
+      return ok(`Number ••${input.phone.slice(-4)} verified`, { verified: true });
     }
     case "get_queue_status": {
       const input = data as z.output<typeof TOOL_ARGS.get_queue_status>;
@@ -200,6 +239,7 @@ function execute(name: ToolName, data: Record<string, unknown>, args: Record<str
     }
     case "cancel_booking": {
       const input = data as z.output<typeof TOOL_ARGS.cancel_booking>;
+      requireVerifiedPhone(visitor, input.phone);
       cancelToken(input.code, input.phone);
       return ok(`Cancelled ${input.code}`, { cancelled: input.code });
     }
@@ -226,6 +266,7 @@ export function systemInstruction(lang: AgentLang, now: number = Date.now()): st
     `Never give medical advice: no diagnosis, no medicines, no doses, no home remedies. If asked, say: "${ASK_DOCTOR[lang]}" (in the reply language). You may suggest a department by body part only: ear, nose or throat = ENT; eyes = Eye; children = Paediatrics; bones or joints = Orthopaedics; anything else = General OPD.`,
     `Emergency (accident, heavy bleeding, unconscious, chest pain, trouble breathing, stroke, seizure, poisoning, severe burn or similar): do not book, reply only: "${EMERGENCY[lang]}" (in the reply language, always with 112).`,
     "To book you need: the patient's name, a 10-digit mobile number, the department, and a slot. Ask for the missing details one at a time.",
+    "The mobile number must be verified before book_appointment or cancel_booking: call send_phone_code, ask the user to type the 6-digit code, then call verify_phone_code with it. Never invent, guess or say the code.",
     "Use check_slots to find free times and offer at most 3 times. Pass slotStart exactly as check_slots returned it.",
     "Before book_appointment, repeat the name, department, date and time in one short sentence and ask if you should book. Book only after the user says yes.",
     "After booking, tell the token code, how many people are ahead, and the wait in minutes.",
@@ -267,7 +308,7 @@ export function emergencyResult(input: AgentInputData): AgentResult | null {
  * Order: emergency words first (works offline), then offline, then the global Gemini cap and the
  * busy limiter, then Gemini.
  */
-export async function handleAgent(input: AgentInputData, generate: Generate | null, userId?: string): Promise<AgentResult> {
+export async function handleAgent(input: AgentInputData, generate: Generate | null, userId?: string, visitor = "agent"): Promise<AgentResult> {
   const emergency = emergencyResult(input);
   if (emergency) return emergency;
 
@@ -278,7 +319,7 @@ export async function handleAgent(input: AgentInputData, generate: Generate | nu
   const release = await acquireGeminiSlot();
   if (!release) return fixed(429, BUSY[lang]);
   try {
-    return await converse(input.messages, input.lang ?? lang, lang, generate, userId);
+    return await converse(input.messages, input.lang ?? lang, lang, generate, userId, visitor);
   } finally {
     release();
   }
@@ -289,7 +330,8 @@ async function converse(
   uiLang: AgentLang,
   replyLang: AgentLang,
   generate: Generate,
-  userId?: string,
+  userId: string | undefined,
+  visitor: string,
 ): Promise<AgentResult> {
   const firstUser = messages.findIndex((m) => m.role === "user"); // Gemini wants the user to speak first
   const contents: Content[] = messages.slice(firstUser).map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
@@ -312,7 +354,7 @@ async function converse(
         if (index >= MAX_CALLS_PER_ROUND) {
           return { functionResponse: { id: call.id, name: call.name, response: { ok: false, error: "Too many tools at once" } } };
         }
-        const outcome = runTool(call, userId);
+        const outcome = runTool(call, userId, visitor);
         countAgent("toolCallsToday");
         if (outcome.action.tool === "book_appointment" && outcome.action.ok) countAgent("bookingsViaAgent");
         actions.push(outcome.action);
