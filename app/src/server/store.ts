@@ -136,7 +136,8 @@ function seed(now: number, withSampleTokens = true): State {
   const today = istDate(now);
   let patient = 1;
   for (const dept of state.departments) {
-    const statuses: TokenStatus[] = ["done", "done", "serving", "waiting", "waiting", "waiting"];
+    // The first token (E-1, G-1, ...) is being served, so /token/E-1 always shows a live card.
+    const statuses: TokenStatus[] = ["serving", "waiting", "waiting", "waiting", "waiting"];
     statuses.forEach((status, index) => {
       const token = createToken(state, {
         dept,
@@ -184,8 +185,16 @@ function createToken(
 // ---------- lookups ----------
 
 function publicDept(dept: Dept): Department {
-  const { openMin: _open, closeMin: _close, ...rest } = dept;
-  return rest;
+  return {
+    id: dept.id,
+    name: dept.name,
+    prefix: dept.prefix,
+    doctor: dept.doctor,
+    room: dept.room,
+    hours: dept.hours,
+    avgMinutes: dept.avgMinutes,
+    paused: dept.paused,
+  };
 }
 
 function getDept(state: State, deptId: string): Dept {
