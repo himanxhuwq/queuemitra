@@ -8,12 +8,13 @@ import { QueueError } from "@/server/store";
 
 // Gemini is called from src/server/gemini.ts, only on the server.
 export async function POST(request: Request): Promise<Response> {
-  const lang = langHint(request);
-  if (!takeToken("agent", clientIp(request))) {
-    return json({ error: SLOW_DOWN[lang], reply: SLOW_DOWN[lang], actions: [] }, 429);
-  }
+  let lang = langHint(request);
   try {
-    const input = await readBody(request, agentInputSchema);
+    const input = await readBody(request, agentInputSchema); // capped at 16 KB, cheap to read first
+    lang = input.lang ?? lang;
+    if (!takeToken("agent", clientIp(request))) {
+      return json({ error: SLOW_DOWN[lang], reply: SLOW_DOWN[lang], actions: [] }, 429);
+    }
     const result = await handleAgent(input, geminiFromEnv());
     return json(result.body, result.status);
   } catch (error) {
@@ -24,7 +25,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 
-/** Language for messages sent before the body is read (rate limit, crashes): from Accept-Language. */
+/** Language for errors before the body is parsed: from Accept-Language. */
 function langHint(request: Request): AgentLang {
   const header = request.headers.get("accept-language") ?? "";
   if (header.startsWith("bn")) return "bn";
