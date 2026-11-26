@@ -14,7 +14,9 @@ export const LIMITS = {
   agent: 8,
   agentGlobal: 12, // all visitors together, so one person can't use up the free Gemini quota
   book: 10,
+  bookGlobal: 60, // all visitors together
   cancel: 10,
+  cancelGlobal: 60, // all visitors together
   staffLogin: 5,
   staff: 120,
   read: 300,

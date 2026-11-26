@@ -1,10 +1,11 @@
 import { bookInputSchema } from "@/lib/contracts";
-import { handleError, json, rateLimit, readBody } from "@/server/http";
+import { globalRateLimit, handleError, json, rateLimit, readBody } from "@/server/http";
 import { bookToken } from "@/server/store";
 
 export async function POST(request: Request): Promise<Response> {
   try {
     rateLimit(request, "book");
+    globalRateLimit("bookGlobal");
     const input = await readBody(request, bookInputSchema);
     const token = bookToken({
       name: input.name,

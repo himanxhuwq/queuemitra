@@ -50,8 +50,10 @@ Production: `npm run build && npm start`. Checks: `npm run typecheck`, `npm run 
 |---|---|---|
 | Assistant messages (`/api/agent`), per visitor | 8 | "Too many messages. Please wait a minute…" in their language (429) |
 | Assistant messages, all visitors together | 12 | "Assistant busy, please use the booking form" (429) |
-| Bookings (`/api/book`) | 10 | "Too many requests. Please wait a minute…" (429) |
-| Cancels | 10 | same |
+| Bookings (`/api/book`), per visitor | 10 | "Too many requests. Please wait a minute…" (429) |
+| Bookings, all visitors together | 60 | same |
+| Cancels, per visitor | 10 | same |
+| Cancels, all visitors together | 60 | same |
 | Staff PIN attempts (`/api/staff/login`), per visitor | 5 | same |
 | Wrong staff PINs, all visitors together | 10 in 5 minutes | staff login locked for 5 minutes, even with the right PIN (429) |
 | Other staff actions | 120 | same |
@@ -63,7 +65,8 @@ The limits use a token bucket in the server's memory: one token comes back every
 instances, each would keep its own count. "Per visitor" means per IP address on Vercel, where the
 platform sets `x-forwarded-for`. Anywhere else (a laptop demo) that header could be faked, so each
 browser gets an anonymous device id instead: a random value in an httpOnly cookie (`qm_device`, set
-by `src/proxy.ts` on the first visit, used only for these limits). Requests without it share one count.
+by `src/proxy.ts` on the first visit, used only for these limits). The id is signed with a secret the
+server makes when it starts; requests without a valid signed id (a made-up cookie) share one count.
 The two "all visitors together" limits stop anyone who clears cookies to dodge their own limit.
 
 ### Where Gemini is called

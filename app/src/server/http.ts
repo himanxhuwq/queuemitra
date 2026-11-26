@@ -26,11 +26,16 @@ export function clientIp(request: Request): string {
   return isDeviceId(deviceId) ? `device:${deviceId}` : "direct";
 }
 
-/** Throws a 429 QueueError when this IP is over the limit. */
+const TOO_MANY = "Too many requests. Please wait a minute and try again.";
+
+/** Throws a 429 QueueError when this visitor is over the limit. */
 export function rateLimit(request: Request, name: LimitName): void {
-  if (!takeToken(name, clientIp(request))) {
-    throw new QueueError(429, "Too many requests. Please wait a minute and try again.");
-  }
+  if (!takeToken(name, clientIp(request))) throw new QueueError(429, TOO_MANY);
+}
+
+/** Throws a 429 QueueError when all visitors together are over the limit. */
+export function globalRateLimit(name: LimitName): void {
+  if (!takeToken(name, "all")) throw new QueueError(429, TOO_MANY);
 }
 
 /**
